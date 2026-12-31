@@ -50,6 +50,7 @@ li button.link{display:inline;width:auto;min-height:0;border:0;padding:3px 0}li 
 .leaflet-popup-content{margin:12px 14px;font:15px/1.35 Overpass,Arial,sans-serif;color:#14201a}
 .leaflet-popup-content b{font-size:16px;padding-right:18px;display:block}
 .leaflet-popup-content .more a,.leaflet-popup-content .cr a{color:#00573a}
+#at .cr{font-size:12.5px;margin:4px 0 0!important}#at .btn{margin-top:10px}#at div>b{display:block}#at .near{margin-top:10px}#at>.mut{margin:0 0 2px!important}
 .leaflet-popup-content .cr{font-size:12.5px;color:#526058;margin:4px 0 0}
 .leaflet-container a.leaflet-popup-close-button{width:32px;height:32px;line-height:32px;font-size:20px;color:#14201a}
 .ph{position:relative;margin:8px 0 0;min-height:110px;background:#e6ebe3;border-radius:8px;overflow:hidden;display:grid;place-items:center;text-align:center}
@@ -132,6 +133,7 @@ footer{font-size:14px;color:var(--mut);padding:16px}
    <label style="display:flex;gap:10px;align-items:center;min-height:44px;margin:8px 0 0"><input type="checkbox" id="nocam" style="width:22px;height:22px;accent-color:#00573a;margin:0">Hide routes with known speed cameras</label>
    <p style="margin:16px 0 0"><button class="btn go" id="pick">Pick my drive</button></p>
   </form>
+  <div class="back" id="at" style="margin:14px 16px" hidden></div>
   <div class="bar"><b id="count">Loading roads</b><select id="sort" aria-label="Sort roads"><option value="near">Nearest</option><option value="bend">Bendiest</option><option value="top">Highest</option><option value="mi">Longest</option><option value="name">A to Z</option></select></div>
   <div class="pad" style="padding-top:12px;padding-bottom:8px"><input id="q" type="search" aria-label="Search roads" placeholder="Search by road, name or area"></div>
   <ul id="list"></ul>
@@ -274,10 +276,9 @@ const ahead=async r=>{if(self!==top||navigator.connection?.saveData)return;await
 const away=d=>d<30?'here':d<880?Math.round(d/10)*10+' yards away':(d/1760).toFixed(1)+' miles away';
 const pops={};for(const[e,v]of[['popupopen',1],['popupclose',0]])map.on(e,()=>$('map').parentNode.classList.toggle('pop',!!v));
 const spot=(r,x,i)=>{
- const el=document.createElement('div'),v=x[0]==='v';el.innerHTML=`<b>${esc(x[1]||'Viewpoint')}</b>${r?KIND[x[0]]+', '+mile(r,x[2]):placeText(x)}${v?'<div class="ph" role="status">Finding a photo…</div><p class="cr"></p>':''}<div class="more"><a href="${esc(r?panoStop(r,x):pano([x[4],x[5]],0))}" ${out}>Street View</a><a href="${esc(gmap(x))}" ${out}>Google Maps</a>${r?'':`<a href="${esc(gdir(null,[],[x[4],x[5]],true))}" ${out}>Navigate</a><a href="${esc(waze([x[4],x[5]]))}" ${out}>Waze</a>`}</div>${r?'':nearText(x)}`;
- if(!r)el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){offered=null;map.closePopup();open(b.dataset.go)}else if(b.dataset.off!==undefined){asked++;map.closePopup();$('msg').textContent='';setHome([x[4],x[5]],x[1]||'Point on the map');if(cur)open(null)}});
- const w=map.getSize(),pop=L.popup({maxWidth:270,minWidth:v||(!r&&'twh'.includes(x[0]))?Math.min(250,w.x-90):!r?170:120,maxHeight:Math.max(180,w.y-50),autoPanPaddingTopLeft:[12,12],autoPanPaddingBottomRight:[w.x<400?12:66,12]}).setContent(el);pop.i=i;
- if(v)pop.on('add',async()=>{
+ const el=document.createElement('div'),v=x[0]==='v';el.innerHTML=`<b>${esc(x[1]||'Viewpoint')}</b>${r?KIND[x[0]]+', '+mile(r,x[2]):placeText(x)}${v?'<div class="ph" role="status">Finding a photo…</div><p class="cr"></p>':''}<div class="more"><a href="${esc(r?panoStop(r,x):pano([x[4],x[5]],0))}" ${out}>Street View</a><a href="${esc(gmap(x))}" ${out}>Google Maps</a>${r?'':`<a href="${esc(gdir(null,[],[x[4],x[5]],true))}" ${out}>Navigate</a><a href="${esc(waze([x[4],x[5]]))}" ${out}>Waze</a>`}</div>`;
+ const w=map.getSize(),pop=L.popup({maxWidth:270,minWidth:v?Math.min(250,w.x-90):120,maxHeight:Math.max(180,w.y-50),autoPanPaddingTopLeft:[12,12],autoPanPaddingBottomRight:[w.x<400?12:66,12]}).setContent(el);pop.i=i;
+ pop.el=el;pop.load=async()=>{if(!v)return;
   const ph=el.querySelector('.ph'),cr=el.querySelector('.cr');if(ph.dataset.ok)return;
   const web='https://hubandscope.github.io/driveonsundaymorning/#'+(r?r.id:'all');
   if(self!==top){ph.innerHTML='<span style="padding:10px">Photos can’t load inside Claude. <a href="'+web+'" '+out+'>See this one on the web page</a>.</span>';return}
@@ -285,19 +286,18 @@ const spot=(r,x,i)=>{
   if(!a.length){ph.dataset.ok=1;ph.innerHTML='<span style="padding:10px">No open photo near here. Street View may show it.</span>';return}
   let k=0;const put=()=>{const s=a[k];ph.innerHTML='';const im=new Image();im.alt=s.t;im.onerror=()=>{ph.textContent='The photo didn’t load. Close this and try again.';delete ph.dataset.ok};im.src=s.src;ph.append(im);
    if(a.length>1){const b=document.createElement('button');b.type='button';b.textContent=`Next (${k+1} of ${a.length})`;b.onclick=e=>{e.stopPropagation();k=(k+1)%a.length;put();ph.querySelector('button')?.focus()};ph.append(b)}
-   cr.innerHTML=`${esc(s.t)}. Taken ${away(s.d)}. Photo: <a href="${esc(s.page)}" ${out}>${esc(s.by||'see page')}, ${esc(s.lic||'licence on page')}</a>`;pop.update();pop._adjustPan?.()};
-  ph.dataset.ok=1;put()});
+   cr.innerHTML=`${esc(s.t)}. Taken ${away(s.d)}. Photo: <a href="${esc(s.page)}" ${out}>${esc(s.by||'see page')}, ${esc(s.lic||'licence on page')}</a>`;if(pop._map){pop.update();pop._adjustPan?.()}};
+  ph.dataset.ok=1;put()};
+ pop.on('add',pop.load);
  return pop};
 // ---- places anywhere in view: towns when zoomed out, then villages, cafés, pubs and viewpoints closer in ----
 const PLACE={c:'Café',p:'Pub',v:'Viewpoint or sight',t:'Town',w:'Village',h:'Hamlet'};
 const placeText=x=>(x[0]==='t'&&x[2]===0?'City':PLACE[x[0]])+(S.home?(d=>d<.3?'':', '+(d<10?d.toFixed(1):Math.round(d))+' miles from '+(S.txt==='My location'?'you':S.txt==='Point on the map'?'your point on the map':esc(S.txt)))(miles(S.home,[x[4],x[5]])):'');
-const nearText=x=>{if(!'twh'.includes(x[0]))return'';const a=R.filter(r=>r.id!==cur).map(r=>[miles([x[4],x[5]],r.line[0]),r]).filter(q=>q[0]<25).sort((a,b)=>a[0]-b[0]).slice(0,2);
- return`<div class="near">${a.map(([d,r])=>`<button type="button" data-go="${r.id}"><b>${esc(r.name)}</b><span>${r.mi} mile ${r.loop?'loop':'drive'}, starts ${d<1?'here':Math.round(d)+(Math.round(d)===1?' mile':' miles')+' away'}</span></button>`).join('')}<button type="button" data-off>Set off from here</button></div>`};
-let towns=null,spotCells=null,onMap=new Map(),lastZ=0,closedAt=0,openX=null,plN=0;const CELL={};let packed=null;
+let towns=null,spotCells=null,onMap=new Map(),lastZ=0,closedAt=0,plN=0;const CELL={};let packed=null;
 // the website loads places area by area; the copy in Claude keeps them in one file
 const spotCell=k=>self===top?get('spots/'+k+'.json'):(packed??=get('spots-all.json').catch(e=>{packed=null;throw e})).then(d=>d[k]||[]);
 map.on('popupclose',()=>{closedAt=Date.now()});
-const placesOff=()=>{for(const[x,m]of onMap)if(x!==openX){map.removeLayer(m);onMap.delete(x)}};
+const placesOff=()=>{for(const[x,m]of onMap){map.removeLayer(m);onMap.delete(x)}};
 const places=async()=>{
  const n=++plN,z=map.getZoom();$('plt').setAttribute('aria-pressed',S.pl);if(!S.pl||z<7.5){placesOff();lastZ=z;return}
  let a=[];
@@ -312,18 +312,29 @@ const places=async()=>{
  const sz=map.getSize(),r=R.find(q=>q.id===cur),px=x=>map.latLngToContainerPoint([x[4],x[5]]),grid=new Map(),G=44,label=!(S.osm&&self===top);
  const free=(p,d)=>{const gx=Math.floor(p.x/G),gy=Math.floor(p.y/G);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const q of grid.get((gx+i)+','+(gy+j))||[])if(Math.hypot(q.x-p.x,q.y-p.y)<d)return false;return true},put=p=>{const k=Math.floor(p.x/G)+','+Math.floor(p.y/G);grid.has(k)?grid.get(k).push(p):grid.set(k,[p])};
  for(const x of r?.s||[])put(px(x));for(const x of r?.c||[])put(map.latLngToContainerPoint([x[3],x[4]]));if(r)for(const q of[r.line[0],r.line.at(-1)])put(map.latLngToContainerPoint(q));
- const keep=new Set(),max=sz.x<500?45:110,A=new Set(a),first=z>=lastZ-.01?[...onMap.keys()].filter(x=>A.has(x)):[];lastZ=z;if(openX){keep.add(openX);put(px(openX))}
+ const keep=new Set(),max=sz.x<500?45:110,A=new Set(a),first=z>=lastZ-.01?[...onMap.keys()].filter(x=>A.has(x)):[];lastZ=z;
  for(const x of[...first,...a]){if(keep.size>=max)break;if(keep.has(x))continue;const p=px(x);if(p.x<-10||p.y<-10||p.x>sz.x+10||p.y>sz.y+10||!free(p,x[0]==='t'?38:G))continue;keep.add(x);put(p);if(label&&'twh'.includes(x[0]))put({x:p.x+44,y:p.y})}
  for(const[x,m]of onMap)if(!keep.has(x)){map.removeLayer(m);onMap.delete(x)}
  for(const x of keep)if(!onMap.has(x)){const t='twh'.includes(x[0]),nm=x[1]||'Viewpoint';
   onMap.set(x,L.marker([x[4],x[5]],{icon:L.divIcon({className:'pinw pl',html:t?`<span class="dot ${x[0]}"><i></i>${label?esc(nm):''}</span>`:pin(x[0]),iconSize:[22,22]}),title:nm,alt:nm,keyboard:false,zIndexOffset:-1000}).addTo(map).on('click',e=>{L.DomEvent.stop(e);onMap.get(x)?.closeTooltip();openPlace(x)}));if(!PHONE)onMap.get(x).bindTooltip(esc(nm))}
 };
-const openPlace=x=>{const pop=spot(null,x,-1);pop.options.offset=[0,-4];pop.on('remove',()=>{if(openX===x)openX=null});pop.setLatLng([x[4],x[5]]).openOn(map);openX=x};
+// a tapped place becomes the starting point: its details go in the panel, above the drives near it
+let spotAt=null;
+const toCard=()=>$('at').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+const openPlace=async x=>{
+ const from=cur&&R.find(r=>r.id===cur),el=$('at');asked++;$('msg').textContent='';map.closePopup();S.sort='near';
+ setHome([x[4],x[5]],x[1]||'Point on the map',x);
+ const card=spot(null,x,-1);el.innerHTML='<p class="mut">Starting from</p>';el.append(card.el);
+ if(from){const b=document.createElement('button');b.type='button';b.className='btn';b.style.width='100%';b.textContent='Back to '+from.name;b.onclick=()=>open(from.id);el.append(b)}
+ el.hidden=false;card.load();await pool();if(spotAt!==x)return;
+ // nothing close by: look further out until there is a choice
+ const k=RK(),old=S[k];while(match().length<3&&S[k]<MAX())S[k]=Math.min(MAX(),S[k]+10);if(!match().length)S[k]=old;save();
+ if(cur)open(null);else{render();frame();toCard()}};
 let plT;const placesSoon=()=>{clearTimeout(plT);plT=setTimeout(places,120)};map.on('moveend zoomend resize',placesSoon);
 $('plt').addEventListener('click',()=>{S.pl=!S.pl;save();if(!S.pl)map.closePopup();places()});
 $('rdt').addEventListener('click',()=>{for(const m of onMap.values())map.removeLayer(m);onMap.clear();places()});
 // a tap close to a place, or on its printed name, opens it too
-map.on('click',e=>{if(tapping||!S.pl||Date.now()-closedAt<400)return;let b=null,d=34;for(const x of onMap.keys()){const p=map.latLngToContainerPoint([x[4],x[5]]),q=Math.hypot(p.x-e.containerPoint.x,p.y-e.containerPoint.y);if(q<d){d=q;b=x}}if(b)openPlace(b)});
+map.on('click',e=>{if(tapping||!S.pl||Date.now()-closedAt<400)return;let b=null,d=cur?20:34;for(const x of onMap.keys()){const p=map.latLngToContainerPoint([x[4],x[5]]),q=Math.hypot(p.x-e.containerPoint.x,p.y-e.containerPoint.y);if(q<d){d=q;b=x}}if(b)openPlace(b)});
 placesSoon();
 // ---- planning a way back, on the app's own copy of the UK's A, B and minor through roads (no motorways) ----
 const NET={names:null,done:{},e:[],at:new Map()};
@@ -428,14 +439,17 @@ const pinned=r=>{
  (r.s||[]).forEach((x,i)=>{pops[i]=add(x[0],x[4],x[5],x[1]||'Viewpoint',0).bindPopup(spot(r,x,i))});
  for(const x of r.c||[]){const t='Speed camera'+(x[1]?', '+x[1]+' mph':'');cam(add('x',x[3],x[4],t,100),t,x[0]/r.mi)}
 };
-const frame=()=>{const a=S.home?match():[];if(!a.length||a.length>90){fit(UK);return}const b=L.latLngBounds([S.home]);a.forEach(r=>{b.extend(r.line[0]);b.extend(r.line.at(-1))});fit(b,{padding:[30,30],maxZoom:11})};
+const frame=()=>{const a=S.home?match():[];
+ // a tapped place sits in the middle, with the starts of its three nearest drives in view
+ if(spotAt&&a.length){const h=S.home,b=L.latLngBounds([h]);for(const r of[...a].sort((x,y)=>dist(x)-dist(y)).slice(0,3)){const p=[r.line[0],r.line.at(-1)].sort((x,y)=>miles(h,x)-miles(h,y))[0];b.extend(p);b.extend([2*h[0]-p[0],2*h[1]-p[1]])}fit(b,{padding:[26,26],maxZoom:11.5});return}
+if(!a.length||a.length>90){fit(UK);return}const b=L.latLngBounds([S.home]);a.forEach(r=>{b.extend(r.line[0]);b.extend(r.line.at(-1))});fit(b,{padding:[30,30],maxZoom:11})};
 const dayBox=r=>{
  const s=r.line[0],up=sunrise(s[0],s[1]),d=S.home?miles(S.home,s):null,go=d!==null&&d>3?new Date(Math.floor((+up-d*1.3/42*36e5)/3e5)*3e5):null,mo=D.getMonth(),ice=(mo<3||mo>9)&&r.top>=300,now=Date.now(),eve=go&&iso(go)!==iso(D);
  return`${r.watch||ice?`<p class="warn">${ice?`The top is at ${r.top} metres, so check for ice and snow this time of year. `:''}${esc(r.watch)}</p>`:''}<p class="sun"><b>Sunrise</b> in ${esc(r.from)} ${+up<now?'was':'is'} at ${hm5(up)}.${go&&+go>now?` Leave around ${hm5(go)}${eve?' on '+go.toLocaleDateString('en-GB',{weekday:'long'})+' night':''} to be there for it (rough guess from ${Math.round(d)} miles away).`:''}</p>`};
 const show=id=>{
  const r=R.find(x=>x.id===id);cur=r?id:null;over?.remove();over=null;ends.forEach(e=>e.remove());ends=[];pins.forEach(e=>e.remove());pins=[];clearBack();bn++;map.closePopup();street(null);dot?.remove();dot=null;
  $('home').hidden=!!r;$('detail').hidden=!r;
- if(!r){render();frame();return}
+ if(!r){render();frame();if(spotAt)toCard();return}
  const s=r.line[0],e=r.line.at(-1),d=S.home?miles(S.home,s):null;
  const home=S.home&&S.home&&d+miles(e,S.home)>1?Math.round(((d+miles(e,S.home))*1.3/38*60+mins(r))/5)*5:0;
  const lv=LIVE[r.nation]||LIVE.E;
@@ -470,7 +484,7 @@ const pick=()=>{
  let t=Math.random()*w.reduce((x,y)=>x+y,0),i=0;while(i<c.length-1&&(t-=w[i])>0)i++;
  const r=c[i];seen.push(r.id);offered=r.id;$('msg').textContent='';open(r.id);
 };
-const setHome=(ll,txt)=>{const moved=String(S.home)!==String(ll);S.home=ll;S.txt=txt;if(ll&&S.rad===320&&!store('prefs')?.home)S.rad=100;$('from').value=txt;save();render();if(moved&&!cur)frame()};
+const setHome=(ll,txt,at=null)=>{spotAt=at;$('at').hidden=true;const moved=String(S.home)!==String(ll);S.home=ll;S.txt=txt;if(ll&&S.rad===320&&!store('prefs')?.home)S.rad=100;$('from').value=txt;save();render();if(moved&&!cur&&!at)frame()};
 let codes=null;
 const loadCodes=()=>codes||(codes=fetch('postcodes.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>new Map(a.map(x=>[x[0],x]))).catch(()=>{codes=null;return null}));
 // "M20 2RN", "m202rn" and "M20" all give { out:"M20", txt:"M20 2RN" }; anything else gives null

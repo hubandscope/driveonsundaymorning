@@ -4,6 +4,9 @@ Pick a Sunday morning drive or ride on the best scenic roads in the UK, by car o
 
 - **Full drives:** 43 well-known roads, each with a write-up.
 - **Short blats:** about 960 local stretches of A and B road, found by measuring the map for bends, hills and open country. Nobody has driven them for this guide.
+- **Loops:** about 2,100 routes of 20 to 120 miles that start and finish in the same place, found the same way.
+
+Each one shows speed limits, mapped speed cameras, and places to stop for coffee, a drink or a photo. Limits and cameras are incomplete and go out of date, and mobile camera vans aren't included.
 
 It is a plain web page with no build step. Open `index.html` through any web server.
 
@@ -12,12 +15,16 @@ It is a plain web page with no build step. Open `index.html` through any web ser
 | `index.html` | The whole app |
 | `roads.json` | The full drives |
 | `shorts.json` | The short blats |
+| `extras.json` | Limits, cameras and stops for the full drives and short blats |
+| `loops.json`, `loops/` | The loops, with details split by area |
 | `postcodes.json` | The middle of each postcode district |
 | `relief/`, `tiles/` | Map pictures |
 
 ## Data credits
 
-- Roads and place names: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, via [Overture Maps](https://overturemaps.org), under the ODbL. `roads.json` and `shorts.json` are derived from it and are available under the same licence.
+- Roads and place names: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, via [Overture Maps](https://overturemaps.org), under the ODbL. The road, loop and extras files are derived from it and are available under the same licence.
+- Speed cameras: [Campo list](https://github.com/Imisibamiro/campo), 28 December 2026, ODbL, from OpenStreetMap contributors and [MapAtlas](https://mapatlas.eu) (CC BY 4.0).
+- Cafés, pubs and sights: Overture Maps places and OpenStreetMap contributors.
 - Heights: [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/), including Environment Agency data © Crown copyright.
 - Coastline: [Natural Earth](https://www.naturalearthdata.com).
 - Postcode districts: [Gibbs/uk-postcodes](https://github.com/Gibbs/uk-postcodes), CC0.

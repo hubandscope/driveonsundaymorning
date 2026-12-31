@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8">
 <title>DriveonSundayMorning</title>
-<meta name="claude:search" content="An app for choosing a Sunday morning drive or motorbike ride on the best scenic roads in the UK. Pick car or bike, a full drive, a short local blat or a loop back to the start, a starting postcode or town and a distance, and it suggests a road, with a relief map, height profile, sunrise time, speed limits, mapped speed cameras, café, pub and photo stops, photos of viewpoints, Street View, a road map overlay, a loop back or route home, directions and GPX. Looks like a relief map beside a green road sign. Also a driving roads guide, biking roads map, route picker.">
+<meta name="claude:search" content="An app for choosing a drive or motorbike ride on the best scenic roads in the UK. Pick car or bike, a full drive, a short local blat or a loop back to the start, a starting postcode or town and a distance, and it suggests a road, with a relief map, height profile, sunrise time, speed limits, mapped speed cameras, café, pub and photo stops, photos of viewpoints, Street View, a road map overlay, a loop back or route home, directions and GPX. Looks like a relief map beside a green road sign. Also a driving roads guide, biking roads map, route picker.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="lib/leaflet.css">
@@ -65,7 +65,7 @@ li button.link{display:inline;width:auto;min-height:0;border:0;padding:3px 0}li 
 #bar .btn[aria-pressed=true]{background:var(--yel);color:#14201a;border-color:#14201a}
 .leaflet-marker-icon.pinw{background:none;border:0}
 .two{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
-input[type=text],input[type=search],select{width:100%;height:44px;border:1.5px solid var(--mut);border-radius:10px;background:var(--bg);padding:2px 12px 0}
+input[type=text],input[type=search],input[type=date],select{width:100%;height:44px;border:1.5px solid var(--mut);border-radius:10px;background:var(--bg);padding:2px 12px 0}
 input[type=range]{width:100%;height:36px;accent-color:light-dark(#00573a,#46b98a);margin:0}
 .btn{min-height:44px;border:1.5px solid var(--mut);border-radius:10px;background:var(--bg);padding:4px 14px;font-weight:600;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
 .btn[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
@@ -116,7 +116,7 @@ footer{font-size:14px;color:var(--mut);padding:16px}
 <main>
 <section id="panel" aria-label="Choose a road">
  <div id="home">
-  <header class="sign"><h1>DriveonSundayMorning</h1><p id="when"></p></header>
+  <header class="sign"><h1>DriveonSundayMorning</h1><p>Pick a great road to drive or ride</p></header>
   <form id="f">
    <div class="seg" role="group" aria-label="Vehicle"><button type="button" id="v-car" data-v="car">Car</button><button type="button" id="v-bike" data-v="bike">Motorbike</button></div>
    <div class="seg three" role="group" aria-label="Kind of drive" style="margin-top:8px"><button type="button" id="l-full" data-l="full">Full drive</button><button type="button" id="l-short" data-l="short">Short blat</button><button type="button" id="l-loop" data-l="loop">Loop</button></div>
@@ -130,7 +130,7 @@ footer{font-size:14px;color:var(--mut);padding:16px}
    <span class="lab" id="ml">In the mood for</span>
    <div class="chips" role="group" aria-labelledby="ml" id="moods"></div>
    <label style="display:flex;gap:10px;align-items:center;min-height:44px;margin:8px 0 0"><input type="checkbox" id="nocam" style="width:22px;height:22px;accent-color:#00573a;margin:0">Hide routes with known speed cameras</label>
-   <p style="margin:16px 0 0"><button class="btn go" id="pick">Pick my Sunday drive</button></p>
+   <p style="margin:16px 0 0"><button class="btn go" id="pick">Pick my drive</button></p>
   </form>
   <div class="bar"><b id="count">Loading roads</b><select id="sort" aria-label="Sort roads"><option value="near">Nearest</option><option value="bend">Bendiest</option><option value="top">Highest</option><option value="mi">Longest</option><option value="name">A to Z</option></select></div>
   <div class="pad" style="padding-top:12px;padding-bottom:8px"><input id="q" type="search" aria-label="Search roads" placeholder="Search by road, name or area"></div>
@@ -157,14 +157,12 @@ const save=()=>store('prefs',S);
 const short=()=>S.len==='short',loop=()=>S.len==='loop',local=()=>short()||loop(),RK=()=>short()?'radS':loop()?'radO':'rad',MAX=()=>local()?100:320,rad=()=>S[RK()];
 const SIZES=[['','Any'],['s','20 to 40 miles'],['m','45 to 70'],['l','80 to 120']];
 const cams=r=>r.cam??(r.c?r.c.length+r.a.length:0);
-// next Sunday and sunrise
+// the day you're going (tomorrow unless it is still early) and its sunrise
 const pad=n=>String(n).padStart(2,'0');
-const sun=()=>{const d=new Date();d.setHours(12,0,0,0);const past=new Date().getHours()>=12&&d.getDay()===0;d.setDate(d.getDate()+(past?7:(7-d.getDay())%7));return d};
-const D=sun(),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-const dayTxt=D.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+const sun=()=>{const d=new Date(),h=d.getHours();d.setHours(12,0,0,0);if(h>=5)d.setDate(d.getDate()+1);return d};
+let D=sun();const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const sunrise=(lat,lon)=>{const r=Math.PI/180,n=Math.round((Date.UTC(D.getFullYear(),D.getMonth(),D.getDate())-Date.UTC(2000,0,1))/864e5),J=n-lon/360,M=(357.5291+.98560028*J)%360,C=1.9148*Math.sin(M*r)+.02*Math.sin(2*M*r),l=(M+C+282.9372)%360,T=J+.0053*Math.sin(M*r)-.0069*Math.sin(2*l*r),de=Math.asin(Math.sin(l*r)*Math.sin(23.44*r)),h=Math.acos((Math.sin(-.833*r)-Math.sin(lat*r)*Math.sin(de))/(Math.cos(lat*r)*Math.cos(de)))/r;return new Date(Date.UTC(2000,0,1,12)+(T-h/360)*864e5)};
 const hm5=d=>new Date(d).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'});
-$('when').textContent='Where to on '+dayTxt+'?';
 
 const miles=(a,b)=>{const r=Math.PI/180,x=(b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r),y=(b[0]-a[0])*r;return Math.hypot(x,y)*3959};
 const dist=r=>S.home?Math.min(miles(S.home,r.line[0]),miles(S.home,r.line.at(-1))):null;
@@ -209,7 +207,7 @@ const render=()=>{
  $('moods').innerHTML=[...MOODS,['saved','Saved']].map(([k,t])=>`<button type="button" class="btn" data-m="${k}" aria-pressed="${S.mood.includes(k)}">${t}</button>`).join('');
  $('lsw').hidden=!loop();$('ls').innerHTML=SIZES.map(([k,t])=>`<button type="button" class="btn" data-z="${k}" aria-pressed="${S.lsz===k}">${t}</button>`).join('');$('nocam').checked=S.nocam;
  $('rad').max=MAX();$('radv').textContent=rad()>=MAX()?'any distance':'up to '+rad()+' miles';$('rad').disabled=!S.home;$('rad').value=rad();$('sort').value=S.sort;
- $('pick').textContent=short()?'Pick my short blat':loop()?'Pick my loop':S.v==='bike'?'Pick my Sunday ride':'Pick my Sunday drive';
+ $('pick').textContent=short()?'Pick my short blat':loop()?'Pick my loop':S.v==='bike'?'Pick my ride':'Pick my drive';
  $('count').textContent=(short()&&!SHORT)||(loop()&&!LOOP)?'Loading':a.length===1?(loop()?'1 loop':'1 road'):a.length+(loop()?' loops':' roads');
  $('list').innerHTML=(local()&&!S.home&&a.length?`<li class="pad">Enter your postcode or town above to see the ${loop()?'loops':'short blats'} near you.</li>`:'')+(a.slice(0,60).map(r=>{const d=dist(r),m=marks[r.id]||{};return`<li><button data-id="${r.id}">${badge(r)}<span><b>${esc(r.name)}</b><small>${esc(r.area)}${cams(r)?', '+(cams(r)===1?'1 camera':cams(r)+' cameras'):''}${m.driven?', done':m.saved?', saved':''}</small></span><span class="r"><b>${Math.round(r.mi)} mi</b><small>${d===null?twist(r.bend):Math.round(d)+' mi away'}</small></span></button></li>`}).join('')||'<li class="pad mut">No roads match. Try a longer distance or fewer moods.</li>')+(a.length>60?`<li class="pad mut">Showing the first 60 of ${a.length}. The rest are on the map.</li>`:'');
  const ok=new Set(a.map(r=>r.id));
@@ -431,13 +429,16 @@ const pinned=r=>{
  for(const x of r.c||[]){const t='Speed camera'+(x[1]?', '+x[1]+' mph':'');cam(add('x',x[3],x[4],t,100),t,x[0]/r.mi)}
 };
 const frame=()=>{const a=S.home?match():[];if(!a.length||a.length>90){fit(UK);return}const b=L.latLngBounds([S.home]);a.forEach(r=>{b.extend(r.line[0]);b.extend(r.line.at(-1))});fit(b,{padding:[30,30],maxZoom:11})};
+const dayBox=r=>{
+ const s=r.line[0],up=sunrise(s[0],s[1]),d=S.home?miles(S.home,s):null,go=d!==null&&d>3?new Date(Math.floor((+up-d*1.3/42*36e5)/3e5)*3e5):null,mo=D.getMonth(),ice=(mo<3||mo>9)&&r.top>=300,now=Date.now(),eve=go&&iso(go)!==iso(D);
+ return`${r.watch||ice?`<p class="warn">${ice?`The top is at ${r.top} metres, so check for ice and snow this time of year. `:''}${esc(r.watch)}</p>`:''}<p class="sun"><b>Sunrise</b> in ${esc(r.from)} ${+up<now?'was':'is'} at ${hm5(up)}.${go&&+go>now?` Leave around ${hm5(go)}${eve?' on '+go.toLocaleDateString('en-GB',{weekday:'long'})+' night':''} to be there for it (rough guess from ${Math.round(d)} miles away).`:''}</p>`};
 const show=id=>{
  const r=R.find(x=>x.id===id);cur=r?id:null;over?.remove();over=null;ends.forEach(e=>e.remove());ends=[];pins.forEach(e=>e.remove());pins=[];clearBack();bn++;map.closePopup();street(null);dot?.remove();dot=null;
  $('home').hidden=!!r;$('detail').hidden=!r;
  if(!r){render();frame();return}
- const s=r.line[0],e=r.line.at(-1),up=sunrise(s[0],s[1]),d=S.home?miles(S.home,s):null,go=d!==null&&d>3?new Date(Math.floor((+up-d*1.3/42*36e5)/3e5)*3e5):null;
+ const s=r.line[0],e=r.line.at(-1),d=S.home?miles(S.home,s):null;
  const home=S.home&&S.home&&d+miles(e,S.home)>1?Math.round(((d+miles(e,S.home))*1.3/38*60+mins(r))/5)*5:0;
- const mo=D.getMonth(),ice=(mo<3||mo>9)&&r.top>=300,early=go&&iso(go)!==iso(D),lv=LIVE[r.nation]||LIVE.E;
+ const lv=LIVE[r.nation]||LIVE.E;
  $('detail').innerHTML=`<p class="two" style="grid-template-columns:auto auto;justify-content:space-between;margin:8px 0 12px"><button class="btn" id="back">${loop()?'All loops':'All roads'}</button>${offered===id?'<button class="btn" id="again">Pick another</button>':''}</p>
  <div class="big">${badge(r)}</div><h2>${esc(r.name)}</h2><p class="mut">${r.auto?esc(r.area):(r.from===r.to?'Loop from '+esc(r.from):esc(r.from)+' to '+esc(r.to))+', '+esc(r.area)}</p>${edge(r)}
  ${r.auto?`<p>${esc(r.blurb)}</p>`:`<p>${esc(r.blurb)}</p><p><b>${S.v==='bike'?'On a bike':'In a car'}:</b> ${esc(r[S.v])}</p>`}
@@ -445,8 +446,7 @@ const show=id=>{
  <div class="stats"><div><b>${r.mi}</b><span>miles, about ${dur(mins(r))}</span></div><div><b>${r.bend}°</b><span>of turn a mile. ${twist(r.bend)}</span></div><div><b>${r.top}</b><span>metres at the top</span></div><div><b>${r.climb}</b><span>metres climbed</span></div></div>
  <svg id="prof" role="img" aria-label="Height profile from ${esc(r.from)} to ${esc(r.to)}"></svg>
  ${limits(r)}${cameraText(r)}
- ${r.watch||ice?`<p class="warn">${ice?`The top is at ${r.top} metres, so check for ice and snow this time of year. `:''}${esc(r.watch)}</p>`:''}
- <p class="sun"><b>${dayTxt}:</b> sunrise in ${esc(r.from)} is ${hm5(up)}.${go?` Leave around ${hm5(go)}${early?' on Saturday night':''} to be there for it (rough guess from ${Math.round(d)} miles away).`:''}</p>
+ <p><label for="day" style="margin:0 0 4px">Which day are you going?</label><input type="date" id="day" value="${iso(D)}" min="${iso(new Date())}"></p><div id="daybox">${dayBox(r)}</div>
  ${home?`<p><b>Door to door:</b> about ${dur(home)}, there and back, without stops.</p>`:''}
  ${r.stop?`<p><b>Stop at:</b> ${esc(r.stop)}</p>`:''}
  ${stopText(r)}
@@ -520,6 +520,7 @@ $('q').addEventListener('input',e=>{S.q=e.target.value;save();render()});
 $('f').addEventListener('click',async e=>{const ln=e.target.dataset.l;if(ln){S.len=ln;seen=[];$('msg').textContent='';save();render();await pool();render();frame();return}
  const v=e.target.dataset.v,m=e.target.dataset.m;if(v)S.v=v;else if(m)S.mood=S.mood.includes(m)?S.mood.filter(x=>x!==m):[...S.mood,m];else return;save();render();if(m)document.querySelector(`[data-m=${m}]`).focus()});
 $('list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b){offered=null;open(b.dataset.id)}});
+$('detail').addEventListener('change',e=>{if(e.target.id!=='day')return;const v=e.target.value;if(!v){e.target.value=iso(D);return}D=new Date(v+'T12:00');$('daybox').innerHTML=dayBox(R.find(x=>x.id===cur))});
 $('detail').addEventListener('click',async e=>{const i=e.target.id,m=marks[cur]||{};
  const sp=e.target.dataset.stop;if(sp!==undefined){pops[sp]?.openPopup();return}
  if(e.target.dataset.b){goBack(R.find(x=>x.id===cur),e.target.dataset.b);return}

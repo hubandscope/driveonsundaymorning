@@ -1,6 +1,6 @@
 # DriveonSundayMorning
 
-Pick a Sunday morning drive or ride on the best scenic roads in the UK, by car or motorbike.
+Pick a drive or ride, for any day, on the best scenic roads in the UK, by car or motorbike.
 
 - **Full drives:** 44 well-known roads, each with a write-up.
 - **Short blats:** about 960 local stretches of A and B road, found by measuring the map for bends, hills and open country. Nobody has driven them for this guide.

@@ -243,14 +243,19 @@ $('svt').addEventListener('click',()=>{S.sv=!S.sv;save();street(R.find(x=>x.id==
 // Photos come from Wikimedia Commons, looked up by position when a viewpoint is opened. Claude's viewer blocks that, so it links to the web page instead.
 const SHOTS={},plain=t=>new DOMParser().parseFromString(t||'','text/html').body.textContent.replace(/\s+/g,' ').trim();
 const shots=x=>SHOTS[x[4]+','+x[5]]??=(async()=>{
- const near=async m=>{const q=new URLSearchParams({action:'query',format:'json',origin:'*',generator:'geosearch',ggscoord:x[4]+'|'+x[5],ggsradius:m,ggslimit:50,ggsnamespace:6,prop:'coordinates|imageinfo',colimit:50,iiprop:'url|extmetadata|mime|size',iiurlwidth:500,iiextmetadatafilter:'Artist|LicenseShortName'});
-  const j=await get('https://commons.wikimedia.org/w/api.php?'+q);return Object.values(j.query?.pages||{})};
+ // two light lookups: what is nearby, then the details of the best few; the service is sometimes busy, so try again
+ const api=async o=>{for(let k=0;;k++){const j=await get('https://commons.wikimedia.org/w/api.php?'+new URLSearchParams({action:'query',format:'json',formatversion:2,origin:'*',...o}));if(!j.error)return j.query||{};if(k>2)throw 0;await new Promise(z=>setTimeout(z,900*(k+1)))}};
+ const near=async m=>(await api({list:'geosearch',gscoord:x[4]+'|'+x[5],gsradius:m,gslimit:50,gsnamespace:6})).geosearch||[];
  const words=(x[1]||'').toLowerCase().split(/[^a-zà-ÿ]+/).filter(w=>w.length>3&&!/^(view|viewpoint|point|beach|castle|near|north|south|east|west|the|from)$/.test(w));
- const score=a=>a.filter(p=>p.imageinfo?.[0]?.mime==='image/jpeg'&&p.coordinates&&p.imageinfo[0].width>=500&&/^https:/.test(p.imageinfo[0].thumburl)).map(p=>{
-  const i=p.imageinfo[0],t=p.title.slice(5).replace(/\.jpe?g$/i,'').replace(/ - geograph\.org\.uk.*$/,''),d=miles([x[4],x[5]],[p.coordinates[0].lat,p.coordinates[0].lon])*1760,l=t.toLowerCase();
-  const s=d-(words.some(w=>l.includes(w))?700:0)-(/view|looking|vista|panorama|from |across|over |sunset|lay-?by/.test(l)?180:0)-(x[1]&&/castle|beach|falls?\b|waterfall|lighthouse/.test(l)&&/castle|beach|fall|lighthouse/i.test(x[1])?250:0)+(/sign|plaque|church|chapel|interior|grave|memorial|map|diagram|station|bus |trig|stone\b|flush bracket|bench ?mark|post ?box|telephone|school|house|pub\b|inn\b|hotel|junction|track|footpath|fung|flower|insect|bird|engine|train|poster|toilet/.test(l)?500:0)+(i.height>i.width*1.15?150:0);
-  return{t,d,s,src:i.thumburl,page:i.descriptionurl,by:plain(i.extmetadata?.Artist?.value).slice(0,60),lic:plain(i.extmetadata?.LicenseShortName?.value)}}).filter(p=>/^https:/.test(p.page)).sort((a,b)=>a.s-b.s);
- let a=score(await near(500));if(a.filter(p=>p.s<450).length<2)a=score(await near(2000));return a.slice(0,6)})().catch(e=>{delete SHOTS[x[4]+','+x[5]];throw e});
+ const score=a=>a.filter(p=>/\.jpe?g$/i.test(p.title)).map(p=>{
+  const t=p.title.slice(5).replace(/\.jpe?g$/i,'').replace(/ - geograph\.org\.uk.*$/,''),d=miles([x[4],x[5]],[p.lat,p.lon])*1760,l=t.toLowerCase();
+  const s=d-(words.some(w=>l.includes(w))?700:0)-(/view|looking|vista|panorama|from |across|over |sunset|lay-?by/.test(l)?180:0)-(x[1]&&/castle|beach|falls?\b|waterfall|lighthouse/.test(l)&&/castle|beach|fall|lighthouse/i.test(x[1])?250:0)+(/sign|plaque|church|chapel|interior|grave|memorial|map|diagram|station|bus |trig|stone\b|flush bracket|bench ?mark|post ?box|telephone|school|house|pub\b|inn\b|hotel|junction|track|footpath|fung|flower|insect|bird|engine|train|poster|toilet/.test(l)?500:0);
+  return{t,d,s,id:p.pageid}}).sort((a,b)=>a.s-b.s);
+ let a=score(await near(500));if(a.filter(p=>p.s<450).length<2)a=score(await near(2000));a=a.slice(0,6);if(!a.length)return a;
+ const q=await api({pageids:a.map(p=>p.id).join('|'),prop:'imageinfo',iiprop:'url|extmetadata|size',iiurlwidth:500,iiextmetadatafilter:'Artist|LicenseShortName'}),I=new Map((q.pages||[]).map(p=>[p.pageid,p.imageinfo?.[0]]));
+ return a.map(p=>{const i=I.get(p.id);return i&&/^https:/.test(i.thumburl)&&/^https:/.test(i.descriptionurl)&&i.width>=500?{...p,tall:i.height>i.width*1.15,src:i.thumburl,page:i.descriptionurl,by:plain(i.extmetadata?.Artist?.value).slice(0,60),lic:plain(i.extmetadata?.LicenseShortName?.value)}:null}).filter(Boolean).sort((a,b)=>a.tall-b.tall)})().catch(e=>{delete SHOTS[x[4]+','+x[5]];throw e});
+// look the photos up one at a time once a road is open, so they are ready when tapped
+const ahead=async r=>{if(self!==top||navigator.connection?.saveData)return;await new Promise(z=>setTimeout(z,600));for(const x of r.s||[])if(x[0]==='v'){if(cur!==r.id)return;try{const a=await shots(x);if(a[0])new Image().src=a[0].src}catch(e){}}};
 const away=d=>d<30?'here':d<880?Math.round(d/10)*10+' yards away':(d/1760).toFixed(1)+' miles away';
 const pops={};for(const[e,v]of[['popupopen',1],['popupclose',0]])map.on(e,()=>$('map').parentNode.classList.toggle('pop',!!v));
 const spot=(r,x,i)=>{
@@ -310,7 +315,7 @@ const show=id=>{
  <div class="acts">${r.loop?`<a class="btn go" href="${esc(round)}">Open the loop in Google Maps</a><a class="btn" style="grid-column:1/-1" href="${esc(there)}">Directions to the start</a>`:`<a class="btn go" href="${esc(dir)}">Open directions in Google Maps</a>`}<button class="btn" id="sv"></button><button class="btn" id="dn"></button><button class="btn" id="gx" ${dl?'':'hidden'}>Get GPX file</button><a class="btn" href="https://weather.metoffice.gov.uk/forecast/${geohash(...at(r,r.el.indexOf(Math.max(...r.el))/(r.el.length-1)))}">Weather at the top</a></div>
  ${r.loop?'<p class="mut">Google Maps may swap in faster roads, more so on a phone. The GPX file follows this loop exactly.</p>':''}<p id="note" class="mut" role="status"></p>
  <p class="mut">Check closures on <a href="${lv[1]}">${lv[0]}</a>. </p>`;
- acts(id);$('panel').scrollTop=0;render();profile(r);pinned(r);street(r);
+ acts(id);$('panel').scrollTop=0;render();profile(r);pinned(r);street(r);ahead(r);
  if(!r.auto)over=L.imageOverlay('relief/'+id+'.webp',[[r.b[0],r.b[1]],[r.b[2],r.b[3]]],{pane:'relief2'}).addTo(map);
  layers[id]?.case.bringToFront();layers[id]?.line.bringToFront();
  for(const[c,t]of r.from===r.to?[[s,r.from]]:[[s,r.from],[e,r.to]])ends.push(L.circleMarker(c,{radius:6,color:'#fff',weight:2.5,fillColor:'#14201a',fillOpacity:1}).addTo(map),L.marker(c,{interactive:false,keyboard:false,icon:L.divIcon({className:'lbl',html:'<span>'+esc(t)+'</span>',iconSize:[0,0]})}).addTo(map));

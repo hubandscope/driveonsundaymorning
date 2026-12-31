@@ -108,7 +108,8 @@ footer{font-size:14px;color:var(--mut);padding:16px}
 .leaflet-bar a{width:44px!important;height:44px!important;line-height:44px!important;color:#14201a}
 #hint{position:absolute;z-index:5;left:50%;top:14px;transform:translateX(-50%);background:var(--yel);color:#14201a;font-weight:600;padding:9px 14px 7px;border-radius:10px;white-space:nowrap}
 .mapw{position:relative;height:100%}
-@media(max-width:640px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:38% 62%}#panel{grid-row:2}.sign{padding:12px 14px 8px}}
+#two{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;background:#0009;color:#fff;font-weight:600;font-size:18px;pointer-events:none;opacity:0;transition:opacity .2s}#two.on{opacity:1}
+@media(max-width:640px){main{display:flex!important;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;scroll-padding-top:40vh}#panel{order:2;flex:none;overflow:visible;min-height:62%}.mapw{order:1;flex:none;height:38%;position:sticky;top:0;z-index:6}#map.leaflet-container{touch-action:pan-y!important}.sign{padding:12px 14px 8px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
 <main>
@@ -137,7 +138,7 @@ footer{font-size:14px;color:var(--mut);padding:16px}
  </div>
  <article id="detail" class="pad" hidden></article>
 </section>
-<div class="mapw"><div id="map" aria-label="Map of roads"></div><div id="hint" hidden>Tap where you’ll set off from</div><div id="bar"><button type="button" class="btn" id="rdt">Road map</button><button type="button" class="btn" id="svt" hidden>Street View</button></div><div id="osm" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div></div>
+<div class="mapw"><div id="map" aria-label="Map of roads"></div><div id="two" aria-hidden="true">Use two fingers to move the map</div><div id="hint" hidden>Tap where you’ll set off from</div><div id="bar"><button type="button" class="btn" id="rdt">Road map</button><button type="button" class="btn" id="svt" hidden>Street View</button></div><div id="osm" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div></div>
 </main>
 <script src="lib/leaflet.js"></script>
 <script>
@@ -171,6 +172,12 @@ const dur=m=>m<60?m+' min':Math.floor(m/60)+' hr'+(m%60?' '+m%60+' min':'');
 const twist=b=>b>=300?'Very bendy':b>=220?'Bendy':b>=150?'Plenty of bends':b>=90?'Sweeping':'Mostly straight';
 const badge=r=>r.loop?'<span class="no">Loop</span>':`<span class="no ${r.sign||r.cls?(r.green?'g':''):'u'}">${esc(r.sign||(r.cls?r.cls+' road':'Pass'))}</span>`;
 
+// On a phone the map sits above the page, so one finger scrolls the page and two fingers move or zoom the map. With the map at the side, one finger still drags it.
+const SLIM=matchMedia('(max-width:640px)'),dragDown=L.Draggable.prototype._onDown;
+L.Draggable.include({_onDown(e){if(!(e.touches&&SLIM.matches))dragDown.call(this,e)}});
+{let t0=null,tm;const el=$('map'),tip=on=>{clearTimeout(tm);$('two').classList.toggle('on',on);if(on)tm=setTimeout(()=>tip(false),1300)};
+el.addEventListener('touchstart',e=>{t0=SLIM.matches&&e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null;if(!t0)tip(false)},{passive:true});
+el.addEventListener('touchmove',e=>{if(!t0||e.touches.length>1)return;const x=Math.abs(e.touches[0].clientX-t0[0]),y=Math.abs(e.touches[0].clientY-t0[1]);if(Math.max(x,y)<14)return;t0=null;if(x>y||(S.two||0)<3){S.two=(S.two||0)+1;save();tip(true)}},{passive:true})}
 const map=L.map('map',{preferCanvas:true,zoomSnap:.25,minZoom:4.5,maxZoom:14,zoomControl:false,attributionControl:false,maxBounds:[[47,-22],[63.5,17]]});
 L.control.zoom({position:'topright'}).addTo(map);
 map.createPane('relief').style.zIndex=250;map.createPane('relief2').style.zIndex=260;
@@ -407,7 +414,7 @@ const show=id=>{
  <div class="acts"><button class="btn" id="sv"></button><button class="btn" id="dn"></button><button class="btn" id="gx" ${dl?'':'hidden'}>Get GPX file</button><a class="btn" href="https://weather.metoffice.gov.uk/forecast/${geohash(...at(r,r.el.indexOf(Math.max(...r.el))/(r.el.length-1)))}">Weather at the top</a></div>
  ${r.loop?'<p class="mut">The GPX file follows this loop exactly.</p>':''}<p id="note" class="mut" role="status"></p>
  <p class="mut">Check closures on <a href="${lv[1]}">${lv[0]}</a>. </p>`;
- acts(id);$('panel').scrollTop=0;render();profile(r);pinned(r);street(r);ahead(r);
+ acts(id);$('panel').scrollTop=0;document.querySelector('main').scrollTop=0;render();profile(r);pinned(r);street(r);ahead(r);
  if(!r.auto)over=L.imageOverlay('relief/'+id+'.webp',[[r.b[0],r.b[1]],[r.b[2],r.b[3]]],{pane:'relief2'}).addTo(map);
  layers[id]?.case.bringToFront();layers[id]?.line.bringToFront();
  for(const[c,t]of r.from===r.to?[[s,r.from]]:[[s,r.from],[e,r.to]])ends.push(L.circleMarker(c,{radius:6,color:'#fff',weight:2.5,fillColor:'#14201a',fillOpacity:1}).addTo(map),L.marker(c,{interactive:false,keyboard:false,icon:L.divIcon({className:'lbl',html:'<span>'+esc(t)+'</span>',iconSize:[0,0]})}).addTo(map));

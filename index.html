@@ -256,7 +256,7 @@ const show=id=>{
  for(const[c,t]of r.from===r.to?[[s,r.from]]:[[s,r.from],[e,r.to]])ends.push(L.circleMarker(c,{radius:6,color:'#fff',weight:2.5,fillColor:'#14201a',fillOpacity:1}).addTo(map),L.marker(c,{interactive:false,keyboard:false,icon:L.divIcon({className:'lbl',html:'<span>'+esc(t)+'</span>',iconSize:[0,0]})}).addTo(map));
  fit(r.line,{maxZoom:r.auto?12.5:14,padding:[44,44],animate:!matchMedia('(prefers-reduced-motion:reduce)').matches});
 };
-const route=async()=>{const h=location.hash.slice(1),k=h.startsWith('s-')?'short':h.startsWith('l-')?'loop':'';if(k&&S.len!==k){S.len=k;save()}await pool();const t=R.find(r=>r.id===h);if(t&&!await detail(t)){$('msg').textContent='That loop didn’t load. Try again.';location.hash='all';return}if(location.hash.slice(1)!==h)return;show(R.some(r=>r.id===h)?h:null)};
+const route=async()=>{const h=location.hash.slice(1),k=h.startsWith('s-')?'short':h.startsWith('l-')?'loop':FULL.some(r=>r.id===h&&(loop()||(short()&&r.mi>12)))?'full':'';if(k&&S.len!==k){S.len=k;save()}await pool();const t=R.find(r=>r.id===h);if(t&&!await detail(t)){$('msg').textContent='That loop didn’t load. Try again.';location.hash='all';return}if(location.hash.slice(1)!==h)return;show(R.some(r=>r.id===h)?h:null)};
 const open=id=>{if(location.hash.slice(1)===(id||''))show(id);else location.hash=id||'all'};
 
 const pick=()=>{

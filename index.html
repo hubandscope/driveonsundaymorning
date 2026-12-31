@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8">
 <title>DriveonSundayMorning</title>
-<meta name="claude:search" content="An app for choosing a Sunday morning drive or motorbike ride on the best scenic roads in the UK. Pick car or bike, a full drive, a short local blat or a loop back to the start, a starting postcode or town and a distance, and it suggests a road, with a relief map, height profile, sunrise time, speed limits, mapped speed cameras, café, pub and photo stops, photos of viewpoints, Street View, directions and GPX. Looks like a relief map beside a green road sign. Also a driving roads guide, biking roads map, route picker.">
+<meta name="claude:search" content="An app for choosing a Sunday morning drive or motorbike ride on the best scenic roads in the UK. Pick car or bike, a full drive, a short local blat or a loop back to the start, a starting postcode or town and a distance, and it suggests a road, with a relief map, height profile, sunrise time, speed limits, mapped speed cameras, café, pub and photo stops, photos of viewpoints, Street View, a road map overlay, a loop back or route home, directions and GPX. Looks like a relief map beside a green road sign. Also a driving roads guide, biking roads map, route picker.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="lib/leaflet.css">
@@ -42,7 +42,7 @@ label,.lab{display:block;font-weight:600;margin:12px 0 4px}
 summary{cursor:pointer;font-weight:600;min-height:44px;display:list-item;padding:10px 0}
 .pin.s{background:#fff;color:#14201a;border-color:#14201a;width:24px;height:24px;text-decoration:none}
 .pin.s:hover{background:var(--yel)}
-.pop #svt{visibility:hidden}
+.pop #bar{visibility:hidden}
 @media(max-width:800px){.pop .leaflet-control-zoom{visibility:hidden}}
 li button.link{display:inline;width:auto;min-height:0;border:0;padding:3px 0}li button.link:hover{background:none}
 .link{background:none;border:0;padding:0;text-align:left;font:inherit;font-weight:600;color:light-dark(#00573a,#7fd6ae);text-decoration:underline}
@@ -56,8 +56,11 @@ li button.link{display:inline;width:auto;min-height:0;border:0;padding:3px 0}li 
 .ph img{width:100%;height:170px;object-fit:cover;display:block}
 .ph button{position:absolute;right:6px;bottom:6px;min-height:36px;border:0;border-radius:8px;background:#fffffff0;color:#14201a;font-weight:600;padding:4px 10px}
 @media(max-width:640px){.ph img{height:120px}}
-#svt{position:absolute;z-index:5;left:12px;bottom:14px;background:#fff;color:#14201a;border-color:#14201a}
-#svt[aria-pressed=true]{background:var(--yel);color:#14201a;border-color:#14201a}
+#bar{position:absolute;z-index:5;left:12px;bottom:14px;display:flex;gap:8px}#bar .btn{background:#fff;color:#14201a;border-color:#14201a}
+#osm{position:absolute;z-index:4;right:0;bottom:0;background:#ffffffd9;color:#14201a;font-size:12px;padding:2px 6px}#osm a{color:#00573a}
+.leaflet-roads-pane{mix-blend-mode:multiply}
+.back{border:2px solid #0b5fa8;border-radius:12px;padding:12px;margin:12px 0}.back p{margin:8px 0 0!important}.back .btn{width:100%}.back .seg{border-color:#0b5fa8}.back .seg button[aria-pressed=true]{background:#0b5fa8}
+#bar .btn[aria-pressed=true]{background:var(--yel);color:#14201a;border-color:#14201a}
 .leaflet-marker-icon.pinw{background:none;border:0}
 .two{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 input[type=text],input[type=search],select{width:100%;height:44px;border:1.5px solid var(--mut);border-radius:10px;background:var(--bg);padding:2px 12px 0}
@@ -133,7 +136,7 @@ footer{font-size:14px;color:var(--mut);padding:16px}
  </div>
  <article id="detail" class="pad" hidden></article>
 </section>
-<div class="mapw"><div id="map" aria-label="Map of roads"></div><div id="hint" hidden>Tap where you’ll set off from</div><button type="button" class="btn" id="svt" hidden>Street View</button></div>
+<div class="mapw"><div id="map" aria-label="Map of roads"></div><div id="hint" hidden>Tap where you’ll set off from</div><div id="bar"><button type="button" class="btn" id="rdt">Road map</button><button type="button" class="btn" id="svt" hidden>Street View</button></div><div id="osm" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div></div>
 </main>
 <script src="lib/leaflet.js"></script>
 <script>
@@ -143,7 +146,7 @@ const $=i=>document.getElementById(i), esc=s=>String(s).replace(/[&<>"']/g,c=>'&
 const TOWNS=`AB Aberdeen 57.15 -2.09|AL St Albans 51.75 -.34|B Birmingham 52.48 -1.9|BA Bath 51.38 -2.36|BB Blackburn 53.75 -2.48|BD Bradford 53.79 -1.75|BH Bournemouth 50.72 -1.88|BL Bolton 53.58 -2.43|BN Brighton 50.82 -.14|BR Bromley 51.41 .02|BS Bristol 51.45 -2.59|BT Belfast 54.6 -5.93|CA Carlisle 54.89 -2.93|CB Cambridge 52.21 .12|CF Cardiff 51.48 -3.18|CH Chester 53.19 -2.89|CM Chelmsford 51.74 .47|CO Colchester 51.89 .9|CR Croydon 51.37 -.1|CT Canterbury 51.28 1.08|CV Coventry 52.41 -1.51|CW Crewe 53.1 -2.44|DA Dartford 51.44 .22|DD Dundee 56.46 -2.97|DE Derby 52.92 -1.48|DG Dumfries 55.07 -3.61|DH Durham 54.78 -1.57|DL Darlington 54.52 -1.55|DN Doncaster 53.52 -1.13|DT Dorchester 50.71 -2.44|DY Dudley 52.51 -2.08|E East London 51.54 -.03|EC City of London 51.52 -.09|EH Edinburgh 55.95 -3.19|EN Enfield 51.65 -.08|EX Exeter 50.72 -3.53|FK Falkirk 56 -3.78|FY Blackpool 53.82 -3.05|G Glasgow 55.86 -4.25|GL Gloucester 51.86 -2.24|GU Guildford 51.24 -.57|HA Harrow 51.58 -.33|HD Huddersfield 53.65 -1.78|HG Harrogate 53.99 -1.54|HP Hemel Hempstead 51.75 -.47|HR Hereford 52.06 -2.72|HS Stornoway 58.21 -6.39|HU Hull 53.74 -.33|HX Halifax 53.72 -1.86|IG Ilford 51.56 .07|IP Ipswich 52.06 1.16|IV Inverness 57.48 -4.22|KA Kilmarnock 55.61 -4.5|KT Kingston upon Thames 51.41 -.3|KW Kirkwall 58.98 -2.96|KY Kirkcaldy 56.11 -3.16|L Liverpool 53.41 -2.98|LA Lancaster 54.05 -2.8|LD Llandrindod Wells 52.24 -3.38|LE Leicester 52.64 -1.13|LL Llandudno 53.32 -3.83|LN Lincoln 53.23 -.54|LS Leeds 53.8 -1.55|LU Luton 51.88 -.42|M Manchester 53.48 -2.24|ME Medway 51.39 .53|MK Milton Keynes 52.04 -.76|ML Motherwell 55.79 -3.99|N North London 51.57 -.11|NE Newcastle upon Tyne 54.97 -1.61|NG Nottingham 52.95 -1.15|NN Northampton 52.24 -.9|NP Newport 51.59 -3|NR Norwich 52.63 1.3|NW North West London 51.55 -.18|OL Oldham 53.54 -2.12|OX Oxford 51.75 -1.26|PA Paisley 55.85 -4.42|PE Peterborough 52.57 -.24|PH Perth 56.4 -3.43|PL Plymouth 50.38 -4.14|PO Portsmouth 50.8 -1.09|PR Preston 53.76 -2.7|RG Reading 51.45 -.97|RH Redhill 51.24 -.17|RM Romford 51.58 .18|S Sheffield 53.38 -1.47|SA Swansea 51.62 -3.94|SE South East London 51.48 -.05|SG Stevenage 51.9 -.2|SK Stockport 53.41 -2.16|SL Slough 51.51 -.59|SM Sutton 51.36 -.19|SN Swindon 51.56 -1.78|SO Southampton 50.91 -1.4|SP Salisbury 51.07 -1.8|SR Sunderland 54.91 -1.38|SS Southend-on-Sea 51.54 .71|ST Stoke-on-Trent 53 -2.18|SW South West London 51.46 -.17|SY Shrewsbury 52.71 -2.75|TA Taunton 51.02 -3.1|TD Galashiels 55.62 -2.81|TF Telford 52.68 -2.45|TN Tunbridge Wells 51.13 .26|TQ Torquay 50.46 -3.53|TR Truro 50.26 -5.05|TS Middlesbrough 54.57 -1.24|TW Twickenham 51.45 -.34|UB Southall 51.51 -.38|W West London 51.51 -.2|WA Warrington 53.39 -2.6|WC Central London 51.52 -.12|WD Watford 51.66 -.4|WF Wakefield 53.68 -1.5|WN Wigan 53.55 -2.63|WR Worcester 52.19 -2.22|WS Walsall 52.59 -1.98|WV Wolverhampton 52.59 -2.13|YO York 53.96 -1.08|ZE Lerwick 60.15 -1.14|- London 51.51 -.13|- Aberystwyth 52.42 -4.08|- Aylesbury 51.82 -.81|- Basingstoke 51.27 -1.09|- Burnley 53.79 -2.24|- Carmarthen 51.86 -4.31|- Cheltenham 51.9 -2.07|- Chesterfield 53.24 -1.42|- Derry 55 -7.32|- Eastbourne 50.77 .28|- Fort William 56.82 -5.11|- Grimsby 53.57 -.08|- Hastings 50.85 .57|- Kendal 54.33 -2.75|- King’s Lynn 52.75 .4|- Macclesfield 53.26 -2.13|- Newbury 51.4 -1.32|- Oban 56.41 -5.47|- Scarborough 54.28 -.4|- Stirling 56.12 -3.94|- Stratford-upon-Avon 52.19 -1.71|- Winchester 51.06 -1.31|- Wrexham 53.05 -2.99|- Yeovil 50.94 -2.63|- Barnstaple 51.08 -4.06|- Penzance 50.12 -5.54|- Bangor 53.23 -4.13`.split('|').map(s=>{const p=s.split(' '),lon=+p.pop(),lat=+p.pop();return{a:p.shift(),n:p.join(' '),lat,lon}});
 const MOODS=[['twisty','Twisty'],['high','High passes'],['coast','By the sea'],['flow','Flowing'],['gentle','Gentle']];
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('dsm-'+k));localStorage.setItem('dsm-'+k,JSON.stringify(v))}catch(e){return null}};
-const S=Object.assign({v:'car',home:null,txt:'',rad:320,radS:30,radO:25,lsz:'',nocam:false,sv:true,len:'full',mood:[],sort:'near',q:''},store('prefs')||{});
+const S=Object.assign({v:'car',home:null,txt:'',rad:320,radS:30,radO:25,lsz:'',nocam:false,sv:true,roads:false,back:'start',len:'full',mood:[],sort:'near',q:''},store('prefs')||{});
 let R=[],FULL=[],SHORT=null,LOOP=null,EXTRA=null,pins=[],marks=store('marks')||{},cur=null,layers={},shown=null,over=null,ends=[],dot=null,hm=null,seen=[],tapping=false,coll=null,dl=null,offered=null;
 const save=()=>store('prefs',S);
 
@@ -176,11 +179,16 @@ L.imageOverlay('relief/uk.webp',[[49.69961489954274,-9.2010498046875],[61.002412
 // the sharper map tiles are only on the app's own web address, not in Claude's viewer
 const TILES=new Set(self!==top?[]:["244_162","244_163","245_153","245_154","245_155","245_156","245_157","245_161","245_162","245_163","245_164","246_152","246_153","246_154","246_155","246_156","246_157","246_158","246_159","246_160","246_161","246_162","246_163","246_164","246_173","247_152","247_153","247_154","247_155","247_156","247_157","247_158","247_159","247_160","247_161","247_162","247_163","247_164","247_173","248_152","248_153","248_154","248_155","248_156","248_157","248_158","248_159","248_160","248_161","248_162","248_163","248_169","248_170","248_172","248_173","249_152","249_153","249_154","249_155","249_156","249_157","249_158","249_159","249_160","249_161","249_162","249_165","249_166","249_167","249_168","249_169","249_170","249_171","249_172","249_173","250_152","250_153","250_154","250_155","250_156","250_157","250_158","250_159","250_160","250_161","250_162","250_163","250_165","250_166","250_167","250_168","250_169","250_170","250_171","250_172","250_173","251_150","251_151","251_152","251_153","251_154","251_155","251_156","251_157","251_158","251_159","251_160","251_161","251_162","251_163","251_164","251_165","251_166","251_167","251_168","251_169","251_170","251_171","251_172","252_148","252_150","252_151","252_154","252_155","252_156","252_157","252_158","252_159","252_160","252_161","252_162","252_163","252_164","252_165","252_166","252_167","252_168","252_169","252_170","252_171","252_172","253_146","253_147","253_148","253_149","253_150","253_154","253_155","253_156","253_159","253_160","253_161","253_162","253_163","253_164","253_165","253_166","253_167","253_168","253_169","253_170","253_171","253_172","254_146","254_147","254_148","254_149","254_161","254_162","254_163","254_164","254_165","254_166","254_167","254_168","254_169","254_170","254_171","254_172","255_163","255_164","255_165","255_166","255_167","255_168","255_169","255_170","255_171","256_164","256_165","256_166","256_167","256_168","256_169","256_170","256_171","257_166","257_167","257_168","257_169","257_170","257_171","258_167","258_168","258_169","258_170","258_171"]);
 const Tiles=L.TileLayer.extend({getTileUrl:c=>TILES.has(c.x+'_'+c.y)?'tiles/'+c.x+'_'+c.y+'.webp':L.Util.emptyImageUrl});
-new Tiles('',{pane:'relief',tileSize:1024,zoomOffset:-2,minNativeZoom:11,maxNativeZoom:11,minZoom:8,maxZoom:14}).addTo(map);
+new Tiles('',{pane:'relief',tileSize:1024,zoomOffset:-2,minNativeZoom:11,maxNativeZoom:11,minZoom:8,maxZoom:17}).addTo(map);
+// an ordinary road map laid over the relief, from OpenStreetMap's own tiles; Claude's viewer blocks those, so there's no button there
+map.createPane('roads').style.zIndex=270;map.getPane('roads').classList.add('leaflet-roads-pane');
+const roadmap=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{pane:'roads',maxZoom:17,minZoom:6});
+const roads=()=>{const on=S.roads&&self===top;$('rdt').hidden=self!==top;$('rdt').setAttribute('aria-pressed',on);$('osm').hidden=!on;map.setMaxZoom(on?17:14);if(on)roadmap.addTo(map);else roadmap.remove()};
+$('rdt').addEventListener('click',()=>{S.roads=!S.roads;save();roads()});
 const UK=[[50,-7.6],[58.6,1.6]];
 // a fit asked for in the middle of a zoom animation is dropped by Leaflet, so wait for it to end
 let zooming=false,want=null;const fit=(b,o)=>{if(zooming)want=[b,o];else map.fitBounds(b,o)};
-map.on('zoomstart',()=>zooming=true);map.on('zoomend',()=>{zooming=false;if(want){const w=want;want=null;setTimeout(()=>fit(...w),0)}});fit(UK);
+map.on('zoomstart',()=>zooming=true);map.on('zoomend',()=>{zooming=false;if(want){const w=want;want=null;setTimeout(()=>fit(...w),0)}});fit(UK);roads();
 
 const match=()=>{const q=S.q.trim().toLowerCase();return R.filter(r=>{const d=dist(r);if(d!==null&&rad()<MAX()&&d>rad())return 0;if(S.nocam&&cams(r))return 0;if(loop()&&S.lsz&&r.sz!==S.lsz)return 0;if(S.mood.length&&!S.mood.some(m=>m==='saved'?marks[r.id]?.saved:r.tags.includes(m)))return 0;return!q||[r.sign,r.name,r.area,r.from,r.to].join(' ').toLowerCase().includes(q)})};
 const order=a=>a.sort((x,y)=>S.sort==='near'?(S.home?dist(x)-dist(y):local()?y.bend-x.bend:0):S.sort==='name'?x.name.localeCompare(y.name):y[S.sort]-x[S.sort]);
@@ -219,7 +227,7 @@ const profile=r=>{
  el.onpointerleave=()=>{dot?.remove();dot=null;profile(r)};
 };
 const LIVE={E:['one.network roadworks','https://one.network/'],W:['Traffic Wales','https://traffic.wales/'],S:['Traffic Scotland','https://www.traffic.gov.scot/'],N:['TrafficWatchNI','https://trafficwatchni.com/']};
-const gpx=r=>`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="DriveonSundayMorning" xmlns="http://www.topografix.com/GPX/1/1">${(r.s||[]).map(x=>`<wpt lat="${x[4]}" lon="${x[5]}"><name>${esc(x[1]||'Viewpoint')}</name></wpt>`).join('')}${(r.c||[]).map(x=>`<wpt lat="${x[3]}" lon="${x[4]}"><name>Speed camera${x[1]?' '+x[1]:''}</name></wpt>`).join('')}<trk><name>${esc(r.name)}</name><trkseg>\n${r.line.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}"/>`).join('\n')}\n</trkseg></trk></gpx>\n`;
+const gpx=r=>`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="DriveonSundayMorning" xmlns="http://www.topografix.com/GPX/1/1">${(r.s||[]).map(x=>`<wpt lat="${x[4]}" lon="${x[5]}"><name>${esc(x[1]||'Viewpoint')}</name></wpt>`).join('')}${(r.c||[]).map(x=>`<wpt lat="${x[3]}" lon="${x[4]}"><name>Speed camera${x[1]?' '+x[1]:''}</name></wpt>`).join('')}<trk><name>${esc(r.name)}</name><trkseg>\n${r.line.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}"/>`).join('\n')}\n</trkseg></trk>${ret&&cur===r.id?`<trk><name>Way back</name><trkseg>\n${ret.line.map(p=>`<trkpt lat="${p[0].toFixed(5)}" lon="${p[1].toFixed(5)}"/>`).join('\n')}\n</trkseg></trk>`:''}</gpx>\n`;
 
 // with a start set, zoom to it and the roads that match; otherwise show the whole country
 const ICON={c:'<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a2.5 2.5 0 0 1 0 5h-2M8 3v2M12 3v2"/>',p:'<path d="M6 4h9v16H6zM15 8h3v7h-3M6 9h9"/>',v:'<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/>',s:'<circle cx="12" cy="5" r="3"/><path d="M8 10h8v6h-2v5h-4v-5H8z"/>',x:'<path d="M3 7h12v8H3zM15 10l6-3v8l-6-3M8 15v5"/>'};
@@ -235,7 +243,7 @@ const panoStop=(r,x)=>{const c=at(r,Math.min(1,x[2]/r.mi)),t=[x[4],x[5]];return 
 const gmap=x=>`https://www.google.com/maps/search/${encodeURIComponent(x[1]||'viewpoint')}/@${x[4]},${x[5]},16z`,out='target="_blank" rel="noopener"';
 let svs=[];
 const street=r=>{
- svs.forEach(m=>m.remove());svs=[];const b=$('svt');b.hidden=!r;b.setAttribute('aria-pressed',S.sv);b.textContent=S.sv?'Hide Street View points':'Show Street View points';if(!r||!S.sv)return;
+ svs.forEach(m=>m.remove());svs=[];const b=$('svt');b.hidden=!r;b.setAttribute('aria-pressed',S.sv);if(!r||!S.sv)return;
  const n=Math.min(16,Math.max(4,Math.round(r.mi/1.5)));
  for(let i=0;i<n;i++){const f=(i+.5)/n,t='Street View at mile '+(f*r.mi).toFixed(1);svs.push(L.marker(at(r,f),{icon:L.divIcon({className:'pinw',html:`<a class="pin s" href="${esc(along(r,f))}" ${out} aria-label="${t}, opens Google Maps"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON.s}</svg></a>`,iconSize:[24,24]}),keyboard:false,zIndexOffset:-200}).addTo(map).bindTooltip(t))}
 };
@@ -272,6 +280,77 @@ const spot=(r,x,i)=>{
    cr.innerHTML=`${esc(s.t)}. Taken ${away(s.d)}. Photo: <a href="${esc(s.page)}" ${out}>${esc(s.by||'see page')}, ${esc(s.lic||'licence on page')}</a>`;pop.update();pop._adjustPan?.()};
   ph.dataset.ok=1;put()});
  return pop};
+// ---- planning a way back, on the app's own copy of the UK's A, B and minor through roads (no motorways) ----
+const NET={names:null,done:{},e:[],at:new Map()};
+const netTile=n=>NET.done[n]??=get('net/'+n+'.json').then(d=>{for(let i=0;i<d.u.length;i++){const k=NET.e.length;NET.e.push({u:d.u[i],v:d.v[i],m:d.m[i]/100,c:d.c[i]/100,t:d.t[i]/100,f:d.f[i],g:d.g[i]});for(const q of[d.u[i],d.v[i]]){const a=NET.at.get(q);a?a.push(k):NET.at.set(q,[k])}}}).catch(e=>{delete NET.done[n];throw e});
+const shape=e=>e.p||(e.p=unpack(e.g,1e4));
+const netLoad=async(a,b)=>{
+ NET.names??=new Set(await get('net.json'));const d=miles(a,b),box=(pts,mi)=>{const la=mi/69,lo=mi/(69*Math.cos(pts[0][0]*Math.PI/180)),y=pts.map(q=>q[0]),x=pts.map(q=>q[1]),o=[];
+  for(let i=Math.floor((Math.min(...y)-la)*2);i<=Math.floor((Math.max(...y)+la)*2);i++)for(let j=Math.floor(Math.min(...x)-lo);j<=Math.floor(Math.max(...x)+lo);j++)o.push(i+'_'+j);return o};
+ // far apart: A roads for the long middle, every road near the two ends
+ const A=box([a,b],Math.max(8,Math.min(25,d*.3))),B=d<45?A:[...box([a],8),...box([b],8)];
+ await Promise.all([...new Set([...A.map(x=>'a_'+x),...B.map(x=>'b_'+x)])].filter(n=>NET.names.has(n)).map(netTile))};
+const len=p=>{let t=0;return p.map((q,i)=>t+=i?miles(p[i-1],q):0)};
+// the closest points on the road network to a place
+const snap=c=>{
+ const kx=Math.cos(c[0]*Math.PI/180),o=[];
+ NET.e.forEach((e,i)=>{const p=shape(e);let b=9,w=0,z=0;if(Math.abs(p[0][0]-c[0])>.35&&Math.abs(p.at(-1)[0]-c[0])>.35)return;
+  for(let j=1;j<p.length;j++){const ax=(p[j-1][1]-c[1])*kx,ay=p[j-1][0]-c[0],bx=(p[j][1]-c[1])*kx-ax,by=p[j][0]-c[0]-ay,t=Math.min(1,Math.max(0,-(ax*bx+ay*by)/(bx*bx+by*by||1))),d=Math.hypot(ax+t*bx,ay+t*by)*69;if(d<b){b=d;w=j;z=t}}
+  if(b<4)o.push({i,d:b,j:w,z})});
+ o.sort((x,y)=>x.d-y.d);const a=o.filter(x=>x.d<=o[0].d+.12).slice(0,6);
+ for(const x of a){const p=shape(NET.e[x.i]),q=len(p);x.p=[p[x.j-1][0]+(p[x.j][0]-p[x.j-1][0])*x.z,p[x.j-1][1]+(p[x.j][1]-p[x.j-1][1])*x.z];x.f=(q[x.j-1]+(q[x.j]-q[x.j-1])*x.z)/(q.at(-1)||1)}
+ return a};
+const plan=async(a,b,line)=>{
+ await netLoad(a,b);const Sx=snap(a),Tx=snap(b);if(!Sx.length||!Tx.length)return null;
+ // roads already driven count for much more, so the way back is a different one where there is one
+ const used=new Set(),KY=2000,KX=1150;for(let i=1;i<line.length;i++){const p=line[i-1],q=line[i],n=Math.ceil(miles(p,q)/.02);for(let k=0;k<=n;k++){const y=Math.round((p[0]+(q[0]-p[0])*k/n)*KY),x=Math.round((p[1]+(q[1]-p[1])*k/n)*KX);used.add(y*1e5+x)}}
+ const hit=q=>{const y=Math.round(q[0]*KY),x=Math.round(q[1]*KX);for(const i of[0,1,-1])for(const j of[0,1,-1])if(used.has((y+i)*1e5+x+j))return 1;return 0};
+ const same=new Map(),share=i=>{let s=same.get(i);if(s===undefined){const p=shape(NET.e[i]);if(!hit(p[0])&&!hit(p.at(-1))&&!hit(p[p.length>>1]))s=0;else{let n=0,k=0;for(let j=1;j<p.length;j++){const m=Math.max(1,Math.ceil(miles(p[j-1],p[j])/.05));for(let z=0;z<m;z++){const f=(z+.5)/m;k+=hit([p[j-1][0]+(p[j][0]-p[j-1][0])*f,p[j-1][1]+(p[j][1]-p[j-1][1])*f]);n++}}s=k/n}if(s<.25)s=0;same.set(i,s)}return s};
+ const cost=i=>NET.e[i].c*(1+3.5*share(i));
+ const D=new Map(),P=new Map(),H=[];const push=(c,n)=>{let i=H.push([c,n])-1;while(i){const q=(i-1)>>1;if(H[q][0]<=c)break;H[i]=H[q];i=q}H[i]=[c,n]};
+ const popH=()=>{const t=H[0],l=H.pop();if(H.length){let i=0;for(;;){let k=2*i+1;if(k>=H.length)break;if(k+1<H.length&&H[k+1][0]<H[k][0])k++;if(H[k][0]>=l[0])break;H[i]=H[k];i=k}H[i]=l}return t};
+ const relax=(n,c,from)=>{if(c<(D.get(n)??1/0)){D.set(n,c);P.set(n,from);push(c,n)}};
+ for(const s of Sx){const e=NET.e[s.i],c=cost(s.i);if(e.f&1)relax(e.v,s.d*8+c*(1-s.f),{s,fw:1});if(e.f&2)relax(e.u,s.d*8+c*s.f,{s,fw:0})}
+ const E=new Map();for(const t of Tx){const e=NET.e[t.i],c=cost(t.i);if(e.f&1){const z=E.get(e.u)||[];z.push([t.d*8+c*t.f,t,1]);E.set(e.u,z)}if(e.f&2){const z=E.get(e.v)||[];z.push([t.d*8+c*(1-t.f),t,0]);E.set(e.v,z)}}
+ let best=1/0,end=null;
+ // both on the same stretch of road
+ for(const s of Sx)for(const t of Tx)if(s.i===t.i){const e=NET.e[s.i],fw=t.f>=s.f;if(e.f&(fw?1:2)){const c=(s.d+t.d)*8+cost(s.i)*Math.abs(t.f-s.f);if(c<best){best=c;end={s,t,fw,direct:1}}}}
+ while(H.length){const[c,n]=popH();if(c>best)break;if(c>D.get(n))continue;
+  for(const[q,t,fw]of E.get(n)||[])if(c+q<best){best=c+q;end={n,t,fw}}
+  for(const i of NET.at.get(n)||[]){const e=NET.e[i],w=cost(i);if(e.u===n&&e.f&1)relax(e.v,c+w,{i,n,fw:1});if(e.v===n&&e.f&2)relax(e.u,c+w,{i,n,fw:0})}}
+ if(!end)return null;
+ const parts=[],cut=(i,f0,f1)=>{const e=NET.e[i],p=shape(e),q=len(p),L=q.at(-1)||1,at1=f=>{let k=q.findIndex(v=>v>=f*L);if(k<1)return p[0];const z=(f*L-q[k-1])/((q[k]-q[k-1])||1);return[p[k-1][0]+(p[k][0]-p[k-1][0])*z,p[k-1][1]+(p[k][1]-p[k-1][1])*z]},lo=Math.min(f0,f1),hi=Math.max(f0,f1),m=[at1(lo),...p.filter((_,k)=>q[k]>lo*L&&q[k]<hi*L),at1(hi)];
+  return{line:f1<f0?m.reverse():m,m:e.m*(hi-lo),t:e.t*(hi-lo),o:share(i)*e.m*(hi-lo)}};
+ if(end.direct)parts.push(cut(end.s.i,end.s.f,end.t.f));
+ else{parts.push(cut(end.t.i,end.fw?0:1,end.t.f));let n=end.n;for(;;){const q=P.get(n);if(q.s){parts.push(cut(q.s.i,q.s.f,q.fw?1:0));break}parts.push(cut(q.i,q.fw?0:1,q.fw?1:0));n=q.n}parts.reverse()}
+ const o={line:[a],mi:0,min:0,old:0};for(const x of parts){o.line.push(...(o.line.length>1?x.line.slice(1):x.line));o.mi+=x.m;o.min+=x.t;o.old+=x.o}
+ const link=Sx[0].d>.1||Tx[0].d>.1?(Math.min(...Sx.map(z=>z.d))+Math.min(...Tx.map(z=>z.d)))*1.3:0;o.mi+=link;o.min+=link*3;o.line.push(b);return o};
+
+let ret=null,retL=[];
+const clearBack=()=>{retL.forEach(l=>l.remove());retL=[];ret=null};
+const backBox=(r,html)=>{const el=$('bkbox');if(!el)return;const ring=r.from===r.to,m=ring?'home':S.back;
+ el.innerHTML=ring?html:`<div class="seg" role="group" aria-label="Where to go back to"><button type="button" data-b="start" aria-pressed="${m==='start'}">To the start</button><button type="button" data-b="home" aria-pressed="${m==='home'}">Home</button></div>${html}`;el.hidden=false};
+let bn=0;
+const goBack=async(r,to)=>{
+ const ring=r.from===r.to,m=ring?'home':to||S.back,n=++bn,ok=()=>n===bn&&cur===r.id;clearBack();S.back=ring?S.back:m;save();$('bk')?.setAttribute('aria-pressed',true);
+ if(m==='home'&&!S.home){backBox(r,'<p>I don’t know where home is yet. Enter your postcode or town on the first page, then come back to this road.</p>');return}
+ const a=r.line.at(-1),b=m==='home'?S.home:r.line[0],nm=m==='home'?(S.txt==='My location'?'where you are':S.txt==='Point on the map'?'your point on the map':S.txt):r.from;
+ backBox(r,'<p role="status">Working out the way back…</p>');
+ let o;try{o=await plan(a,b,r.line)}catch(e){if(ok())backBox(r,self!==top?`<p>The way back can’t be worked out inside Claude. <a href="https://hubandscope.github.io/driveonsundaymorning/#${r.id}" ${out}>Open this road on the web page</a>.</p>`:'<p>The road map didn’t load. Press Loop back to try again.</p>');return}
+ if(!ok())return;
+ if(!o){backBox(r,`<p>I couldn’t find a way back to ${esc(nm)} by road. There may be a ferry in between.</p>`);return}
+ ret=o;const st={lineJoin:'round',lineCap:'round',interactive:false};
+ retL=[L.polyline(o.line,{...st,color:'#fff',weight:8}).addTo(map),L.polyline(o.line,{...st,color:'#0b5fa8',weight:4.5}).addTo(map),L.circleMarker(b,{radius:7,color:'#fff',weight:2.5,fillColor:'#0b5fa8',fillOpacity:1}).addTo(map).bindTooltip(m==='home'?'Home':'Back at the start')];
+ layers[r.id]?.case.bringToFront();layers[r.id]?.line.bringToFront();
+ const v=o.line,c=len(v),pick9=[...Array(9)].map((_,i)=>v[Math.max(0,c.findIndex(q=>q>=(i+1)/10*c.at(-1)))]),P5=q=>q.map(z=>z.toFixed(5)).join(','),
+  url='https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+P5(a)+'&destination='+P5(b)+'&waypoints='+encodeURIComponent((o.mi>3?pick9:[]).map(P5).join('|')),
+  quick='https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+P5(a)+'&destination='+P5(b),mm=Math.max(5,Math.round(o.min/5)*5),same=o.old/o.mi,tot=r.mi+o.mi;
+ backBox(r,`<p role="status"><b>Back to ${esc(nm)}: ${o.mi<10?o.mi.toFixed(1):Math.round(o.mi)} miles, about ${dur(mm)}.</b> ${same>.7?'It’s mostly the road you came on, because there’s no sensible other way.':o.old>=.75?`About ${Math.max(1,Math.round(o.old))} ${Math.round(o.old)>1?'miles are':'mile is'} on the road you came on.`:'It’s a different way from the road out.'} It’s the blue line on the map.</p>
+ <p>The drive and the way back come to ${Math.round(tot)} miles, about ${dur(mins(r)+mm)}.</p>
+ <p><a class="btn" href="${esc(url)}" ${out}>Open the way back in Google Maps</a></p>${m==='home'?`<p><a href="${esc(quick)}" ${out}>Quickest way home in Google Maps</a>${o.mi>70?', which will use motorways. For a trip this long you’ll probably want it':''}.</p>`:''}
+ <p class="mut">It keeps off motorways and goes round towns where it can. Speed cameras aren’t checked on this part. The GPX file now includes it.</p>`);
+ fit(L.latLngBounds(r.line).extend(L.latLngBounds(o.line)),{padding:[44,44],maxZoom:14});
+};
 const limitAt=(r,x)=>{let v=0;for(const q of r.l||[])if(q[0]<=x)v=q[1];return v};
 const limits=r=>{
  if(!r.l)return'<h3>Speed limits</h3><p>These didn’t load. Go back and open the road again.</p>';
@@ -294,7 +373,7 @@ const pinned=r=>{
 };
 const frame=()=>{const a=S.home?match():[];if(!a.length||a.length>90){fit(UK);return}const b=L.latLngBounds([S.home]);a.forEach(r=>{b.extend(r.line[0]);b.extend(r.line.at(-1))});fit(b,{padding:[30,30],maxZoom:11})};
 const show=id=>{
- const r=R.find(x=>x.id===id);cur=r?id:null;over?.remove();over=null;ends.forEach(e=>e.remove());ends=[];pins.forEach(e=>e.remove());pins=[];map.closePopup();street(null);dot?.remove();dot=null;
+ const r=R.find(x=>x.id===id);cur=r?id:null;over?.remove();over=null;ends.forEach(e=>e.remove());ends=[];pins.forEach(e=>e.remove());pins=[];clearBack();bn++;map.closePopup();street(null);dot?.remove();dot=null;
  $('home').hidden=!!r;$('detail').hidden=!r;
  if(!r){render();frame();return}
  const s=r.line[0],e=r.line.at(-1),up=sunrise(s[0],s[1]),d=S.home?miles(S.home,s):null,go=d!==null&&d>3?new Date(Math.floor((+up-d*1.3/42*36e5)/3e5)*3e5):null;
@@ -312,7 +391,7 @@ const show=id=>{
  ${home?`<p><b>Door to door:</b> about ${dur(home)}, there and back, without stops.</p>`:''}
  ${r.stop?`<p><b>Stop at:</b> ${esc(r.stop)}</p>`:''}
  ${stopText(r)}
- <div class="acts">${r.loop?`<a class="btn go" href="${esc(round)}">Open the loop in Google Maps</a><a class="btn" style="grid-column:1/-1" href="${esc(there)}">Directions to the start</a>`:`<a class="btn go" href="${esc(dir)}">Open directions in Google Maps</a>`}<button class="btn" id="sv"></button><button class="btn" id="dn"></button><button class="btn" id="gx" ${dl?'':'hidden'}>Get GPX file</button><a class="btn" href="https://weather.metoffice.gov.uk/forecast/${geohash(...at(r,r.el.indexOf(Math.max(...r.el))/(r.el.length-1)))}">Weather at the top</a></div>
+ <div class="acts">${r.loop?`<a class="btn go" href="${esc(round)}">Open the loop in Google Maps</a><a class="btn" style="grid-column:1/-1" href="${esc(there)}">Directions to the start</a>`:`<a class="btn go" href="${esc(dir)}">Open directions in Google Maps</a>`}<button class="btn" id="bk" aria-pressed="false" style="grid-column:1/-1">${r.from===r.to?'Route home':'Loop back'}</button><div class="back" id="bkbox" style="grid-column:1/-1;margin:0" hidden></div><button class="btn" id="sv"></button><button class="btn" id="dn"></button><button class="btn" id="gx" ${dl?'':'hidden'}>Get GPX file</button><a class="btn" href="https://weather.metoffice.gov.uk/forecast/${geohash(...at(r,r.el.indexOf(Math.max(...r.el))/(r.el.length-1)))}">Weather at the top</a></div>
  ${r.loop?'<p class="mut">Google Maps may swap in faster roads, more so on a phone. The GPX file follows this loop exactly.</p>':''}<p id="note" class="mut" role="status"></p>
  <p class="mut">Check closures on <a href="${lv[1]}">${lv[0]}</a>. </p>`;
  acts(id);$('panel').scrollTop=0;render();profile(r);pinned(r);street(r);ahead(r);
@@ -384,6 +463,8 @@ $('f').addEventListener('click',async e=>{const ln=e.target.dataset.l;if(ln){S.l
 $('list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b){offered=null;open(b.dataset.id)}});
 $('detail').addEventListener('click',async e=>{const i=e.target.id,m=marks[cur]||{};
  const sp=e.target.dataset.stop;if(sp!==undefined){pops[sp]?.openPopup();return}
+ if(e.target.dataset.b){goBack(R.find(x=>x.id===cur),e.target.dataset.b);return}
+ if(i==='bk'){const b=e.target;if(b.getAttribute('aria-pressed')==='true'){b.setAttribute('aria-pressed',false);clearBack();bn++;$('bkbox').hidden=true;fit(R.find(x=>x.id===cur).line,{padding:[44,44],maxZoom:14})}else goBack(R.find(x=>x.id===cur));return}
  if(i==='back')open(null);else if(i==='again')pick();else if(i==='sv')setMark(cur,{saved:!m.saved});else if(i==='dn')setMark(cur,{driven:m.driven?null:iso(new Date())});
  else if(i==='gx'){const r=R.find(x=>x.id===cur);try{await dl.save({filename:r.id+'.gpx',data:gpx(r)})}catch(x){const n=$('note');if(n)n.textContent='The GPX file wasn’t saved.'}}});
 map.on('click',e=>{if(!tapping)return;tap(false);asked++;$('msg').textContent='';setHome([+e.latlng.lat.toFixed(3),+e.latlng.lng.toFixed(3)],'Point on the map')});

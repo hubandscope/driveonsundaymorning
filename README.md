@@ -10,6 +10,8 @@ Full drives and loops keep out of towns, meaning built-up areas of 1.5 square ki
 
 Each one shows speed limits, mapped speed cameras, and places to stop for coffee, a drink or a photo. Limits and cameras are incomplete and go out of date, and mobile camera vans aren't included.
 
+**Loop back** on each road works out a way back to the start or home in the browser. It keeps off motorways and goes round towns where it can. **Road map** lays ordinary road mapping over the relief.
+
 It is a plain web page with no build step. Open `index.html` through any web server.
 
 | File | What it holds |
@@ -19,12 +21,14 @@ It is a plain web page with no build step. Open `index.html` through any web ser
 | `shorts.json` | The short blats |
 | `extras.json` | Limits, cameras and stops for the full drives and short blats |
 | `loops.json`, `loops/` | The loops, with details split by area |
+| `net.json`, `net/` | The road network used by Loop back, split by area |
 | `postcodes.json` | The middle of each postcode district |
 | `relief/`, `tiles/` | Map pictures |
 
 ## Data credits
 
-- Roads and place names: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, via [Overture Maps](https://overturemaps.org), under the ODbL. The road, loop and extras files are derived from it and are available under the same licence.
+- Roads and place names: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, via [Overture Maps](https://overturemaps.org), under the ODbL. The road, loop, network and extras files are derived from it and are available under the same licence.
+- Road map overlay: tiles loaded live from OpenStreetMap, © OpenStreetMap contributors.
 - Speed cameras: [Campo list](https://github.com/Imisibamiro/campo), 28 December 2026, ODbL, from OpenStreetMap contributors and [MapAtlas](https://mapatlas.eu) (CC BY 4.0).
 - Cafés, pubs and sights: Overture Maps places and OpenStreetMap contributors.
 - Viewpoint photos: looked up live on [Wikimedia Commons](https://commons.wikimedia.org), credited under each photo. Nothing is copied into this repository.

@@ -2,9 +2,11 @@
 
 Pick a Sunday morning drive or ride on the best scenic roads in the UK, by car or motorbike.
 
-- **Full drives:** 43 well-known roads, each with a write-up.
+- **Full drives:** 44 well-known roads, each with a write-up.
 - **Short blats:** about 960 local stretches of A and B road, found by measuring the map for bends, hills and open country. Nobody has driven them for this guide.
-- **Loops:** about 2,100 routes of 20 to 120 miles that start and finish in the same place, found the same way.
+- **Loops:** about 1,300 routes of 20 to 120 miles that start and finish in the same place, found the same way.
+
+Full drives and loops keep out of towns, meaning built-up areas of 1.5 square kilometres or more. Villages stay in, because they are good places to stop.
 
 Each one shows speed limits, mapped speed cameras, and places to stop for coffee, a drink or a photo. Limits and cameras are incomplete and go out of date, and mobile camera vans aren't included.
 

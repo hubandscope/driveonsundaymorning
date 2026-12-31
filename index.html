@@ -56,7 +56,8 @@ li button.link{display:inline;width:auto;min-height:0;border:0;padding:3px 0}li 
 .ph img{width:100%;height:170px;object-fit:cover;display:block}
 .ph button{position:absolute;right:6px;bottom:6px;min-height:36px;border:0;border-radius:8px;background:#fffffff0;color:#14201a;font-weight:600;padding:4px 10px}
 @media(max-width:640px){.ph img{height:120px}}
-#bar{position:absolute;z-index:5;left:12px;bottom:14px;display:flex;gap:8px}#bar .btn{background:#fff;color:#14201a;border-color:#14201a}
+#bar{position:absolute;z-index:5;left:12px;right:12px;bottom:14px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}#bar .btn{pointer-events:auto}@media(max-width:640px){#bar{gap:6px;bottom:24px}#bar .btn{padding-left:11px;padding-right:11px}}
+.pl .pin{width:22px;height:22px;border-width:1.5px}.pl .pin svg{width:13px;height:13px}.dot{display:flex;align-items:center;gap:4px;white-space:nowrap;font-weight:700;font-size:13px;color:#14201a;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff}.dot i{flex:none;width:14px;height:14px;margin:4px;border-radius:50%;background:#fff;border:3px solid #14201a;box-sizing:border-box}.dot.w i,.dot.h i{width:12px;height:12px;margin:5px;border-color:#00573a}.near{display:grid;gap:6px;margin-top:8px}.near button b,.near button span{display:block}.near button{font:inherit;text-align:left;padding:9px 10px;border:1px solid #14201a;border-radius:8px;background:#fff;color:#14201a;cursor:pointer}.mapw:has(#hint:not([hidden])) .pl{pointer-events:none!important}#bar .btn{background:#fff;color:#14201a;border-color:#14201a}
 #osm{position:absolute;z-index:4;right:0;bottom:0;background:#ffffffd9;color:#14201a;font-size:12px;padding:2px 6px}#osm a{color:#00573a}
 .leaflet-roads-pane{mix-blend-mode:multiply}
 .nav p{margin:12px 0 6px!important}.nav p:first-child{margin-top:0!important}.nav .to{display:flex;flex-wrap:wrap;gap:8px}.nav .to .btn{flex:1 1 40%}.nav .mut{margin-top:10px!important}
@@ -138,7 +139,7 @@ footer{font-size:14px;color:var(--mut);padding:16px}
  </div>
  <article id="detail" class="pad" hidden></article>
 </section>
-<div class="mapw"><div id="map" aria-label="Map of roads"></div><div id="two" aria-hidden="true">Use two fingers to move the map</div><div id="hint" hidden>Tap where you’ll set off from</div><div id="bar"><button type="button" class="btn" id="rdt">Road map</button><button type="button" class="btn" id="svt" hidden>Street View</button></div><div id="osm" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div></div>
+<div class="mapw"><div id="map" aria-label="Map of roads"></div><div id="two" aria-hidden="true">Use two fingers to move the map</div><div id="hint" hidden>Tap where you’ll set off from</div><div id="bar"><button type="button" class="btn" id="rdt">Road map</button><button type="button" class="btn" id="plt">Places</button><button type="button" class="btn" id="svt" hidden>Street View</button></div><div id="osm" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div></div>
 </main>
 <script src="lib/leaflet.js"></script>
 <script>
@@ -148,7 +149,7 @@ const $=i=>document.getElementById(i), esc=s=>String(s).replace(/[&<>"']/g,c=>'&
 const TOWNS=`AB Aberdeen 57.15 -2.09|AL St Albans 51.75 -.34|B Birmingham 52.48 -1.9|BA Bath 51.38 -2.36|BB Blackburn 53.75 -2.48|BD Bradford 53.79 -1.75|BH Bournemouth 50.72 -1.88|BL Bolton 53.58 -2.43|BN Brighton 50.82 -.14|BR Bromley 51.41 .02|BS Bristol 51.45 -2.59|BT Belfast 54.6 -5.93|CA Carlisle 54.89 -2.93|CB Cambridge 52.21 .12|CF Cardiff 51.48 -3.18|CH Chester 53.19 -2.89|CM Chelmsford 51.74 .47|CO Colchester 51.89 .9|CR Croydon 51.37 -.1|CT Canterbury 51.28 1.08|CV Coventry 52.41 -1.51|CW Crewe 53.1 -2.44|DA Dartford 51.44 .22|DD Dundee 56.46 -2.97|DE Derby 52.92 -1.48|DG Dumfries 55.07 -3.61|DH Durham 54.78 -1.57|DL Darlington 54.52 -1.55|DN Doncaster 53.52 -1.13|DT Dorchester 50.71 -2.44|DY Dudley 52.51 -2.08|E East London 51.54 -.03|EC City of London 51.52 -.09|EH Edinburgh 55.95 -3.19|EN Enfield 51.65 -.08|EX Exeter 50.72 -3.53|FK Falkirk 56 -3.78|FY Blackpool 53.82 -3.05|G Glasgow 55.86 -4.25|GL Gloucester 51.86 -2.24|GU Guildford 51.24 -.57|HA Harrow 51.58 -.33|HD Huddersfield 53.65 -1.78|HG Harrogate 53.99 -1.54|HP Hemel Hempstead 51.75 -.47|HR Hereford 52.06 -2.72|HS Stornoway 58.21 -6.39|HU Hull 53.74 -.33|HX Halifax 53.72 -1.86|IG Ilford 51.56 .07|IP Ipswich 52.06 1.16|IV Inverness 57.48 -4.22|KA Kilmarnock 55.61 -4.5|KT Kingston upon Thames 51.41 -.3|KW Kirkwall 58.98 -2.96|KY Kirkcaldy 56.11 -3.16|L Liverpool 53.41 -2.98|LA Lancaster 54.05 -2.8|LD Llandrindod Wells 52.24 -3.38|LE Leicester 52.64 -1.13|LL Llandudno 53.32 -3.83|LN Lincoln 53.23 -.54|LS Leeds 53.8 -1.55|LU Luton 51.88 -.42|M Manchester 53.48 -2.24|ME Medway 51.39 .53|MK Milton Keynes 52.04 -.76|ML Motherwell 55.79 -3.99|N North London 51.57 -.11|NE Newcastle upon Tyne 54.97 -1.61|NG Nottingham 52.95 -1.15|NN Northampton 52.24 -.9|NP Newport 51.59 -3|NR Norwich 52.63 1.3|NW North West London 51.55 -.18|OL Oldham 53.54 -2.12|OX Oxford 51.75 -1.26|PA Paisley 55.85 -4.42|PE Peterborough 52.57 -.24|PH Perth 56.4 -3.43|PL Plymouth 50.38 -4.14|PO Portsmouth 50.8 -1.09|PR Preston 53.76 -2.7|RG Reading 51.45 -.97|RH Redhill 51.24 -.17|RM Romford 51.58 .18|S Sheffield 53.38 -1.47|SA Swansea 51.62 -3.94|SE South East London 51.48 -.05|SG Stevenage 51.9 -.2|SK Stockport 53.41 -2.16|SL Slough 51.51 -.59|SM Sutton 51.36 -.19|SN Swindon 51.56 -1.78|SO Southampton 50.91 -1.4|SP Salisbury 51.07 -1.8|SR Sunderland 54.91 -1.38|SS Southend-on-Sea 51.54 .71|ST Stoke-on-Trent 53 -2.18|SW South West London 51.46 -.17|SY Shrewsbury 52.71 -2.75|TA Taunton 51.02 -3.1|TD Galashiels 55.62 -2.81|TF Telford 52.68 -2.45|TN Tunbridge Wells 51.13 .26|TQ Torquay 50.46 -3.53|TR Truro 50.26 -5.05|TS Middlesbrough 54.57 -1.24|TW Twickenham 51.45 -.34|UB Southall 51.51 -.38|W West London 51.51 -.2|WA Warrington 53.39 -2.6|WC Central London 51.52 -.12|WD Watford 51.66 -.4|WF Wakefield 53.68 -1.5|WN Wigan 53.55 -2.63|WR Worcester 52.19 -2.22|WS Walsall 52.59 -1.98|WV Wolverhampton 52.59 -2.13|YO York 53.96 -1.08|ZE Lerwick 60.15 -1.14|- London 51.51 -.13|- Aberystwyth 52.42 -4.08|- Aylesbury 51.82 -.81|- Basingstoke 51.27 -1.09|- Burnley 53.79 -2.24|- Carmarthen 51.86 -4.31|- Cheltenham 51.9 -2.07|- Chesterfield 53.24 -1.42|- Derry 55 -7.32|- Eastbourne 50.77 .28|- Fort William 56.82 -5.11|- Grimsby 53.57 -.08|- Hastings 50.85 .57|- Kendal 54.33 -2.75|- King’s Lynn 52.75 .4|- Macclesfield 53.26 -2.13|- Newbury 51.4 -1.32|- Oban 56.41 -5.47|- Scarborough 54.28 -.4|- Stirling 56.12 -3.94|- Stratford-upon-Avon 52.19 -1.71|- Winchester 51.06 -1.31|- Wrexham 53.05 -2.99|- Yeovil 50.94 -2.63|- Barnstaple 51.08 -4.06|- Penzance 50.12 -5.54|- Bangor 53.23 -4.13`.split('|').map(s=>{const p=s.split(' '),lon=+p.pop(),lat=+p.pop();return{a:p.shift(),n:p.join(' '),lat,lon}});
 const MOODS=[['twisty','Twisty'],['high','High passes'],['coast','By the sea'],['flow','Flowing'],['gentle','Gentle']];
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('dsm-'+k));localStorage.setItem('dsm-'+k,JSON.stringify(v))}catch(e){return null}};
-const S=Object.assign({v:'car',home:null,txt:'',rad:320,radS:30,radO:25,lsz:'',nocam:false,sv:true,osm:true,back:'start',len:'full',mood:[],sort:'near',q:''},store('prefs')||{});
+const S=Object.assign({v:'car',home:null,txt:'',rad:320,radS:30,radO:25,lsz:'',nocam:false,sv:true,osm:true,pl:true,back:'start',len:'full',mood:[],sort:'near',q:''},store('prefs')||{});
 let R=[],FULL=[],SHORT=null,LOOP=null,EXTRA=null,pins=[],marks=store('marks')||{},cur=null,layers={},shown=null,over=null,ends=[],dot=null,hm=null,seen=[],tapping=false,coll=null,dl=null,offered=null;
 const save=()=>store('prefs',S);
 
@@ -275,11 +276,12 @@ const ahead=async r=>{if(self!==top||navigator.connection?.saveData)return;await
 const away=d=>d<30?'here':d<880?Math.round(d/10)*10+' yards away':(d/1760).toFixed(1)+' miles away';
 const pops={};for(const[e,v]of[['popupopen',1],['popupclose',0]])map.on(e,()=>$('map').parentNode.classList.toggle('pop',!!v));
 const spot=(r,x,i)=>{
- const el=document.createElement('div'),v=x[0]==='v';el.innerHTML=`<b>${esc(x[1]||'Viewpoint')}</b>${KIND[x[0]]}, ${mile(r,x[2])}${v?'<div class="ph" role="status">Finding a photo…</div><p class="cr"></p>':''}<div class="more"><a href="${esc(panoStop(r,x))}" ${out}>Street View</a><a href="${esc(gmap(x))}" ${out}>Google Maps</a></div>`;
- const w=map.getSize(),pop=L.popup({maxWidth:270,minWidth:v?Math.min(250,w.x-90):120,maxHeight:Math.max(180,w.y-50),autoPanPaddingTopLeft:[12,12],autoPanPaddingBottomRight:[w.x<400?12:66,12]}).setContent(el);pop.i=i;
+ const el=document.createElement('div'),v=x[0]==='v';el.innerHTML=`<b>${esc(x[1]||'Viewpoint')}</b>${r?KIND[x[0]]+', '+mile(r,x[2]):placeText(x)}${v?'<div class="ph" role="status">Finding a photo…</div><p class="cr"></p>':''}<div class="more"><a href="${esc(r?panoStop(r,x):pano([x[4],x[5]],0))}" ${out}>Street View</a><a href="${esc(gmap(x))}" ${out}>Google Maps</a>${r?'':`<a href="${esc(gdir(null,[],[x[4],x[5]],true))}" ${out}>Navigate</a><a href="${esc(waze([x[4],x[5]]))}" ${out}>Waze</a>`}</div>${r?'':nearText(x)}`;
+ if(!r)el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go){offered=null;map.closePopup();open(b.dataset.go)}else if(b.dataset.off!==undefined){asked++;map.closePopup();$('msg').textContent='';setHome([x[4],x[5]],x[1]||'Point on the map');if(cur)open(null)}});
+ const w=map.getSize(),pop=L.popup({maxWidth:270,minWidth:v||(!r&&'twh'.includes(x[0]))?Math.min(250,w.x-90):!r?170:120,maxHeight:Math.max(180,w.y-50),autoPanPaddingTopLeft:[12,12],autoPanPaddingBottomRight:[w.x<400?12:66,12]}).setContent(el);pop.i=i;
  if(v)pop.on('add',async()=>{
   const ph=el.querySelector('.ph'),cr=el.querySelector('.cr');if(ph.dataset.ok)return;
-  const web='https://hubandscope.github.io/driveonsundaymorning/#'+r.id;
+  const web='https://hubandscope.github.io/driveonsundaymorning/#'+(r?r.id:'all');
   if(self!==top){ph.innerHTML='<span style="padding:10px">Photos can’t load inside Claude. <a href="'+web+'" '+out+'>See this one on the web page</a>.</span>';return}
   let a;try{a=await shots(x)}catch(e){ph.textContent='The photo didn’t load. Close this and try again.';return}
   if(!a.length){ph.dataset.ok=1;ph.innerHTML='<span style="padding:10px">No open photo near here. Street View may show it.</span>';return}
@@ -288,6 +290,41 @@ const spot=(r,x,i)=>{
    cr.innerHTML=`${esc(s.t)}. Taken ${away(s.d)}. Photo: <a href="${esc(s.page)}" ${out}>${esc(s.by||'see page')}, ${esc(s.lic||'licence on page')}</a>`;pop.update();pop._adjustPan?.()};
   ph.dataset.ok=1;put()});
  return pop};
+// ---- places anywhere in view: towns when zoomed out, then villages, cafés, pubs and viewpoints closer in ----
+const PLACE={c:'Café',p:'Pub',v:'Viewpoint or sight',t:'Town',w:'Village',h:'Hamlet'};
+const placeText=x=>(x[0]==='t'&&x[2]===0?'City':PLACE[x[0]])+(S.home?(d=>d<.3?'':', '+(d<10?d.toFixed(1):Math.round(d))+' miles from '+(S.txt==='My location'?'you':S.txt==='Point on the map'?'your point on the map':esc(S.txt)))(miles(S.home,[x[4],x[5]])):'');
+const nearText=x=>{if(!'twh'.includes(x[0]))return'';const a=R.filter(r=>r.id!==cur).map(r=>[miles([x[4],x[5]],r.line[0]),r]).filter(q=>q[0]<25).sort((a,b)=>a[0]-b[0]).slice(0,2);
+ return`<div class="near">${a.map(([d,r])=>`<button type="button" data-go="${r.id}"><b>${esc(r.name)}</b><span>${r.mi} mile ${r.loop?'loop':'drive'}, starts ${d<1?'here':Math.round(d)+(Math.round(d)===1?' mile':' miles')+' away'}</span></button>`).join('')}<button type="button" data-off>Set off from here</button></div>`};
+let towns=null,spotCells=null,onMap=new Map(),lastZ=0,closedAt=0,openX=null,plN=0;const CELL={};
+map.on('popupclose',()=>{closedAt=Date.now()});
+const placesOff=()=>{for(const[x,m]of onMap)if(x!==openX){map.removeLayer(m);onMap.delete(x)}};
+const places=async()=>{
+ const n=++plN,z=map.getZoom();$('plt').setAttribute('aria-pressed',S.pl);if(!S.pl||z<7.5){placesOff();lastZ=z;return}
+ let a=[];
+ try{
+  towns??=await get('towns.json');a=towns.filter(x=>z>=8||x[2]===0||x[3]>4e4);
+  if(z>=10){spotCells??=new Set(await get('spots.json'));const b=map.getBounds(),W=[];
+   for(let i=Math.floor(b.getSouth()*2);i<=Math.floor(b.getNorth()*2);i++)for(let j=Math.floor(b.getWest());j<=Math.floor(b.getEast());j++){const k=i+'_'+j;if(spotCells.has(k))W.push(CELL[k]??=get('spots/'+k+'.json').catch(e=>{delete CELL[k];throw e}))}
+   const q=(await Promise.all(W)).flat().filter(x=>x[0]==='h'?z>=12.5:x[0]==='w'?z>=10.5:true);a=a.concat(q.sort((x,y)=>x[2]-y[2]))}
+ }catch(e){return}
+ if(n!==plN)return;
+ // best first, none touching another or a pin that belongs to the open drive
+ const sz=map.getSize(),r=R.find(q=>q.id===cur),px=x=>map.latLngToContainerPoint([x[4],x[5]]),grid=new Map(),G=44,label=!(S.osm&&self===top);
+ const free=(p,d)=>{const gx=Math.floor(p.x/G),gy=Math.floor(p.y/G);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const q of grid.get((gx+i)+','+(gy+j))||[])if(Math.hypot(q.x-p.x,q.y-p.y)<d)return false;return true},put=p=>{const k=Math.floor(p.x/G)+','+Math.floor(p.y/G);grid.has(k)?grid.get(k).push(p):grid.set(k,[p])};
+ for(const x of r?.s||[])put(px(x));for(const x of r?.c||[])put(map.latLngToContainerPoint([x[3],x[4]]));if(r)for(const q of[r.line[0],r.line.at(-1)])put(map.latLngToContainerPoint(q));
+ const keep=new Set(),max=sz.x<500?45:110,A=new Set(a),first=z>=lastZ-.01?[...onMap.keys()].filter(x=>A.has(x)):[];lastZ=z;if(openX){keep.add(openX);put(px(openX))}
+ for(const x of[...first,...a]){if(keep.size>=max)break;if(keep.has(x))continue;const p=px(x);if(p.x<-10||p.y<-10||p.x>sz.x+10||p.y>sz.y+10||!free(p,x[0]==='t'?38:G))continue;keep.add(x);put(p);if(label&&'twh'.includes(x[0]))put({x:p.x+44,y:p.y})}
+ for(const[x,m]of onMap)if(!keep.has(x)){map.removeLayer(m);onMap.delete(x)}
+ for(const x of keep)if(!onMap.has(x)){const t='twh'.includes(x[0]),nm=x[1]||'Viewpoint';
+  onMap.set(x,L.marker([x[4],x[5]],{icon:L.divIcon({className:'pinw pl',html:t?`<span class="dot ${x[0]}"><i></i>${label?esc(nm):''}</span>`:pin(x[0]),iconSize:[22,22]}),title:nm,alt:nm,keyboard:false,zIndexOffset:-1000}).addTo(map).on('click',e=>{L.DomEvent.stop(e);onMap.get(x)?.closeTooltip();openPlace(x)}));if(!PHONE)onMap.get(x).bindTooltip(esc(nm))}
+};
+const openPlace=x=>{const pop=spot(null,x,-1);pop.options.offset=[0,-4];pop.on('remove',()=>{if(openX===x)openX=null});pop.setLatLng([x[4],x[5]]).openOn(map);openX=x};
+let plT;const placesSoon=()=>{clearTimeout(plT);plT=setTimeout(places,120)};map.on('moveend zoomend resize',placesSoon);
+$('plt').addEventListener('click',()=>{S.pl=!S.pl;save();if(!S.pl)map.closePopup();places()});
+$('rdt').addEventListener('click',()=>{for(const m of onMap.values())map.removeLayer(m);onMap.clear();places()});
+// a tap close to a place, or on its printed name, opens it too
+map.on('click',e=>{if(tapping||!S.pl||Date.now()-closedAt<400)return;let b=null,d=34;for(const x of onMap.keys()){const p=map.latLngToContainerPoint([x[4],x[5]]),q=Math.hypot(p.x-e.containerPoint.x,p.y-e.containerPoint.y);if(q<d){d=q;b=x}}if(b)openPlace(b)});
+placesSoon();
 // ---- planning a way back, on the app's own copy of the UK's A, B and minor through roads (no motorways) ----
 const NET={names:null,done:{},e:[],at:new Map()};
 const netTile=n=>NET.done[n]??=get('net/'+n+'.json').then(d=>{for(let i=0;i<d.u.length;i++){const k=NET.e.length;NET.e.push({u:d.u[i],v:d.v[i],m:d.m[i]/100,c:d.c[i]/100,t:d.t[i]/100,f:d.f[i],g:d.g[i]});for(const q of[d.u[i],d.v[i]]){const a=NET.at.get(q);a?a.push(k):NET.at.set(q,[k])}}}).catch(e=>{delete NET.done[n];throw e});
@@ -418,7 +455,7 @@ const show=id=>{
  if(!r.auto)over=L.imageOverlay('relief/'+id+'.webp',[[r.b[0],r.b[1]],[r.b[2],r.b[3]]],{pane:'relief2'}).addTo(map);
  layers[id]?.case.bringToFront();layers[id]?.line.bringToFront();
  for(const[c,t]of r.from===r.to?[[s,r.from]]:[[s,r.from],[e,r.to]])ends.push(L.circleMarker(c,{radius:6,color:'#fff',weight:2.5,fillColor:'#14201a',fillOpacity:1}).addTo(map),L.marker(c,{interactive:false,keyboard:false,icon:L.divIcon({className:'lbl',html:'<span>'+esc(t)+'</span>',iconSize:[0,0]})}).addTo(map));
- fit(r.line,{maxZoom:r.auto?12.5:14,padding:[44,44],animate:!matchMedia('(prefers-reduced-motion:reduce)').matches});
+ placesSoon();fit(r.line,{maxZoom:r.auto?12.5:14,padding:[44,44],animate:!matchMedia('(prefers-reduced-motion:reduce)').matches});
 };
 const route=async()=>{const h=location.hash.slice(1),k=h.startsWith('s-')?'short':h.startsWith('l-')?'loop':FULL.some(r=>r.id===h&&(loop()||(short()&&r.mi>12)))?'full':'';if(k&&S.len!==k){S.len=k;save()}await pool();const t=R.find(r=>r.id===h);if(t&&!await detail(t)){$('msg').textContent='That loop didn’t load. Try again.';location.hash='all';return}if(location.hash.slice(1)!==h)return;show(R.some(r=>r.id===h)?h:null)};
 const open=id=>{if(location.hash.slice(1)===(id||''))show(id);else location.hash=id||'all'};

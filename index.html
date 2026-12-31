@@ -295,7 +295,9 @@ const PLACE={c:'Café',p:'Pub',v:'Viewpoint or sight',t:'Town',w:'Village',h:'Ha
 const placeText=x=>(x[0]==='t'&&x[2]===0?'City':PLACE[x[0]])+(S.home?(d=>d<.3?'':', '+(d<10?d.toFixed(1):Math.round(d))+' miles from '+(S.txt==='My location'?'you':S.txt==='Point on the map'?'your point on the map':esc(S.txt)))(miles(S.home,[x[4],x[5]])):'');
 const nearText=x=>{if(!'twh'.includes(x[0]))return'';const a=R.filter(r=>r.id!==cur).map(r=>[miles([x[4],x[5]],r.line[0]),r]).filter(q=>q[0]<25).sort((a,b)=>a[0]-b[0]).slice(0,2);
  return`<div class="near">${a.map(([d,r])=>`<button type="button" data-go="${r.id}"><b>${esc(r.name)}</b><span>${r.mi} mile ${r.loop?'loop':'drive'}, starts ${d<1?'here':Math.round(d)+(Math.round(d)===1?' mile':' miles')+' away'}</span></button>`).join('')}<button type="button" data-off>Set off from here</button></div>`};
-let towns=null,spotCells=null,onMap=new Map(),lastZ=0,closedAt=0,openX=null,plN=0;const CELL={};
+let towns=null,spotCells=null,onMap=new Map(),lastZ=0,closedAt=0,openX=null,plN=0;const CELL={};let packed=null;
+// the website loads places area by area; the copy in Claude keeps them in one file
+const spotCell=k=>self===top?get('spots/'+k+'.json'):(packed??=get('spots-all.json').catch(e=>{packed=null;throw e})).then(d=>d[k]||[]);
 map.on('popupclose',()=>{closedAt=Date.now()});
 const placesOff=()=>{for(const[x,m]of onMap)if(x!==openX){map.removeLayer(m);onMap.delete(x)}};
 const places=async()=>{
@@ -304,7 +306,7 @@ const places=async()=>{
  try{
   towns??=await get('towns.json');a=towns.filter(x=>z>=8||x[2]===0||x[3]>4e4);
   if(z>=10){spotCells??=new Set(await get('spots.json'));const b=map.getBounds(),W=[];
-   for(let i=Math.floor(b.getSouth()*2);i<=Math.floor(b.getNorth()*2);i++)for(let j=Math.floor(b.getWest());j<=Math.floor(b.getEast());j++){const k=i+'_'+j;if(spotCells.has(k))W.push(CELL[k]??=get('spots/'+k+'.json').catch(e=>{delete CELL[k];throw e}))}
+   for(let i=Math.floor(b.getSouth()*2);i<=Math.floor(b.getNorth()*2);i++)for(let j=Math.floor(b.getWest());j<=Math.floor(b.getEast());j++){const k=i+'_'+j;if(spotCells.has(k))W.push(CELL[k]??=spotCell(k).catch(e=>{delete CELL[k];throw e}))}
    const q=(await Promise.all(W)).flat().filter(x=>x[0]==='h'?z>=12.5:x[0]==='w'?z>=10.5:true);a=a.concat(q.sort((x,y)=>x[2]-y[2]))}
  }catch(e){return}
  if(n!==plN)return;

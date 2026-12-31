@@ -12,6 +12,8 @@ Each one shows speed limits, mapped speed cameras, and places to stop for coffee
 
 **Loop back** on each road works out a way back to the start or home in the browser. It keeps off motorways and goes round towns where it can. **Road map** lays ordinary road mapping over the relief.
 
+**Navigate** hands a drive to Google Maps, Waze or Apple Maps. Google Maps takes three stops at a time from a phone, so longer drives go over in parts. Waze takes a single destination, so it only goes to the start.
+
 It is a plain web page with no build step. Open `index.html` through any web server.
 
 | File | What it holds |

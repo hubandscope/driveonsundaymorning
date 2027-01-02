@@ -14,7 +14,7 @@ Each one shows speed limits, mapped speed cameras, and places to stop for coffee
 
 **Places** shows towns, villages, cafés, pubs and viewpoints anywhere on the map as you zoom in. Tap one to start from there and see the drives nearby.
 
-**Add your own drive** plans a route on the map. Tap the points to go through and the line follows the roads, using the same network as Loop back. Saved drives appear under **Mine**, with a height profile, nearby stops, navigation and GPX. They are kept in the browser's local storage (`dsm-mine`), not on a server. **Share** makes a link that carries the drive's points, name and notes.
+**Add your own drive** plans a route on the map. Tap the points to go through and the line follows the roads, using the same network as Loop back. When zoomed in, it also looks up every small lane nearby, live from OpenStreetMap through the public [Overpass API](https://overpass-api.de), so points can go on any road. Saved drives appear under **Mine**, with a height profile, nearby stops, navigation and GPX. They are kept in the browser's local storage (`dsm-mine`), not on a server. **Share** makes a link that carries the drive's points, name and notes.
 
 **Navigate** hands a drive to Google Maps, Waze or Apple Maps. Google Maps takes three stops at a time from a phone, so longer drives go over in parts. Waze takes a single destination, so it only goes to the start.
 

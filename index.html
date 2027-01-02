@@ -357,34 +357,34 @@ const netLoad=async(a,b)=>{
  await Promise.all([...new Set([...A.map(x=>'a_'+x),...B.map(x=>'b_'+x)])].filter(n=>NET.names.has(n)).map(netTile))};
 const len=p=>{let t=0;return p.map((q,i)=>t+=i?miles(p[i-1],q):0)};
 // the closest points on the road network to a place
-const snap=c=>{
+const snap=(c,G=NET,tight)=>{
  const kx=Math.cos(c[0]*Math.PI/180),o=[];
- NET.e.forEach((e,i)=>{const p=shape(e);let b=9,w=0,z=0;if(Math.abs(p[0][0]-c[0])>.35&&Math.abs(p.at(-1)[0]-c[0])>.35)return;
+ G.e.forEach((e,i)=>{if(e.link)return;const p=shape(e);let b=9,w=0,z=0;if(Math.abs(p[0][0]-c[0])>.35&&Math.abs(p.at(-1)[0]-c[0])>.35)return;
   for(let j=1;j<p.length;j++){const ax=(p[j-1][1]-c[1])*kx,ay=p[j-1][0]-c[0],bx=(p[j][1]-c[1])*kx-ax,by=p[j][0]-c[0]-ay,t=Math.min(1,Math.max(0,-(ax*bx+ay*by)/(bx*bx+by*by||1))),d=Math.hypot(ax+t*bx,ay+t*by)*69;if(d<b){b=d;w=j;z=t}}
   if(b<4)o.push({i,d:b,j:w,z})});
- o.sort((x,y)=>x.d-y.d);const a=o.filter(x=>x.d<=o[0].d+.12).slice(0,6);
- for(const x of a){const p=shape(NET.e[x.i]),q=len(p);x.p=[p[x.j-1][0]+(p[x.j][0]-p[x.j-1][0])*x.z,p[x.j-1][1]+(p[x.j][1]-p[x.j-1][1])*x.z];x.f=(q[x.j-1]+(q[x.j]-q[x.j-1])*x.z)/(q.at(-1)||1)}
+ o.sort((x,y)=>x.d-y.d);const a=o.filter(x=>x.d<=o[0].d+(tight?.008:.12)).slice(0,6);
+ for(const x of a){const p=shape(G.e[x.i]),q=len(p);x.p=[p[x.j-1][0]+(p[x.j][0]-p[x.j-1][0])*x.z,p[x.j-1][1]+(p[x.j][1]-p[x.j-1][1])*x.z];x.f=(q[x.j-1]+(q[x.j]-q[x.j-1])*x.z)/(q.at(-1)||1)}
  return a};
-const plan=async(a,b,line)=>{
- await netLoad(a,b);const Sx=snap(a),Tx=snap(b);if(!Sx.length||!Tx.length)return null;
+const plan=async(a,b,line,fine)=>{
+ await netLoad(a,b);const G=fine?await fineFor(a,b):NET,Sx=snap(a,G,fine),Tx=snap(b,G,fine);if(!Sx.length||!Tx.length)return null;
  // roads already driven count for much more, so the way back is a different one where there is one
  const used=new Set(),KY=2000,KX=1150;for(let i=1;i<line.length;i++){const p=line[i-1],q=line[i],n=Math.ceil(miles(p,q)/.02);for(let k=0;k<=n;k++){const y=Math.round((p[0]+(q[0]-p[0])*k/n)*KY),x=Math.round((p[1]+(q[1]-p[1])*k/n)*KX);used.add(y*1e5+x)}}
  const hit=q=>{const y=Math.round(q[0]*KY),x=Math.round(q[1]*KX);for(const i of[0,1,-1])for(const j of[0,1,-1])if(used.has((y+i)*1e5+x+j))return 1;return 0};
- const same=new Map(),share=i=>{let s=same.get(i);if(s===undefined){const p=shape(NET.e[i]);if(!hit(p[0])&&!hit(p.at(-1))&&!hit(p[p.length>>1]))s=0;else{let n=0,k=0;for(let j=1;j<p.length;j++){const m=Math.max(1,Math.ceil(miles(p[j-1],p[j])/.05));for(let z=0;z<m;z++){const f=(z+.5)/m;k+=hit([p[j-1][0]+(p[j][0]-p[j-1][0])*f,p[j-1][1]+(p[j][1]-p[j-1][1])*f]);n++}}s=k/n}if(s<.25)s=0;same.set(i,s)}return s};
- const cost=i=>NET.e[i].c*(1+3.5*share(i));
+ const same=new Map(),share=i=>{let s=same.get(i);if(s===undefined){const p=shape(G.e[i]);if(!hit(p[0])&&!hit(p.at(-1))&&!hit(p[p.length>>1]))s=0;else{let n=0,k=0;for(let j=1;j<p.length;j++){const m=Math.max(1,Math.ceil(miles(p[j-1],p[j])/.05));for(let z=0;z<m;z++){const f=(z+.5)/m;k+=hit([p[j-1][0]+(p[j][0]-p[j-1][0])*f,p[j-1][1]+(p[j][1]-p[j-1][1])*f]);n++}}s=k/n}if(s<.25)s=0;same.set(i,s)}return s};
+ const cost=i=>G.e[i].c*(1+3.5*share(i));
  const D=new Map(),P=new Map(),H=[];const push=(c,n)=>{let i=H.push([c,n])-1;while(i){const q=(i-1)>>1;if(H[q][0]<=c)break;H[i]=H[q];i=q}H[i]=[c,n]};
  const popH=()=>{const t=H[0],l=H.pop();if(H.length){let i=0;for(;;){let k=2*i+1;if(k>=H.length)break;if(k+1<H.length&&H[k+1][0]<H[k][0])k++;if(H[k][0]>=l[0])break;H[i]=H[k];i=k}H[i]=l}return t};
  const relax=(n,c,from)=>{if(c<(D.get(n)??1/0)){D.set(n,c);P.set(n,from);push(c,n)}};
- for(const s of Sx){const e=NET.e[s.i],c=cost(s.i);if(e.f&1)relax(e.v,s.d*8+c*(1-s.f),{s,fw:1});if(e.f&2)relax(e.u,s.d*8+c*s.f,{s,fw:0})}
- const E=new Map();for(const t of Tx){const e=NET.e[t.i],c=cost(t.i);if(e.f&1){const z=E.get(e.u)||[];z.push([t.d*8+c*t.f,t,1]);E.set(e.u,z)}if(e.f&2){const z=E.get(e.v)||[];z.push([t.d*8+c*(1-t.f),t,0]);E.set(e.v,z)}}
+ for(const s of Sx){const e=G.e[s.i],c=cost(s.i);if(e.f&1)relax(e.v,s.d*8+c*(1-s.f),{s,fw:1});if(e.f&2)relax(e.u,s.d*8+c*s.f,{s,fw:0})}
+ const E=new Map();for(const t of Tx){const e=G.e[t.i],c=cost(t.i);if(e.f&1){const z=E.get(e.u)||[];z.push([t.d*8+c*t.f,t,1]);E.set(e.u,z)}if(e.f&2){const z=E.get(e.v)||[];z.push([t.d*8+c*(1-t.f),t,0]);E.set(e.v,z)}}
  let best=1/0,end=null;
  // both on the same stretch of road
- for(const s of Sx)for(const t of Tx)if(s.i===t.i){const e=NET.e[s.i],fw=t.f>=s.f;if(e.f&(fw?1:2)){const c=(s.d+t.d)*8+cost(s.i)*Math.abs(t.f-s.f);if(c<best){best=c;end={s,t,fw,direct:1}}}}
+ for(const s of Sx)for(const t of Tx)if(s.i===t.i){const e=G.e[s.i],fw=t.f>=s.f;if(e.f&(fw?1:2)){const c=(s.d+t.d)*8+cost(s.i)*Math.abs(t.f-s.f);if(c<best){best=c;end={s,t,fw,direct:1}}}}
  while(H.length){const[c,n]=popH();if(c>best)break;if(c>D.get(n))continue;
   for(const[q,t,fw]of E.get(n)||[])if(c+q<best){best=c+q;end={n,t,fw}}
-  for(const i of NET.at.get(n)||[]){const e=NET.e[i],w=cost(i);if(e.u===n&&e.f&1)relax(e.v,c+w,{i,n,fw:1});if(e.v===n&&e.f&2)relax(e.u,c+w,{i,n,fw:0})}}
+  for(const i of G.at.get(n)||[]){const e=G.e[i],w=cost(i);if(e.u===n&&e.f&1)relax(e.v,c+w,{i,n,fw:1});if(e.v===n&&e.f&2)relax(e.u,c+w,{i,n,fw:0})}}
  if(!end)return null;
- const parts=[],cut=(i,f0,f1)=>{const e=NET.e[i],p=shape(e),q=len(p),L=q.at(-1)||1,at1=f=>{let k=q.findIndex(v=>v>=f*L);if(k<1)return p[0];const z=(f*L-q[k-1])/((q[k]-q[k-1])||1);return[p[k-1][0]+(p[k][0]-p[k-1][0])*z,p[k-1][1]+(p[k][1]-p[k-1][1])*z]},lo=Math.min(f0,f1),hi=Math.max(f0,f1),m=[at1(lo),...p.filter((_,k)=>q[k]>lo*L&&q[k]<hi*L),at1(hi)];
+ const parts=[],cut=(i,f0,f1)=>{const e=G.e[i],p=shape(e),q=len(p),L=q.at(-1)||1,at1=f=>{let k=q.findIndex(v=>v>=f*L);if(k<1)return p[0];const z=(f*L-q[k-1])/((q[k]-q[k-1])||1);return[p[k-1][0]+(p[k][0]-p[k-1][0])*z,p[k-1][1]+(p[k][1]-p[k-1][1])*z]},lo=Math.min(f0,f1),hi=Math.max(f0,f1),m=[at1(lo),...p.filter((_,k)=>q[k]>lo*L&&q[k]<hi*L),at1(hi)];
   return{line:f1<f0?m.reverse():m,m:e.m*(hi-lo),t:e.t*(hi-lo),o:share(i)*e.m*(hi-lo)}};
  if(end.direct)parts.push(cut(end.s.i,end.s.f,end.t.f));
  else{parts.push(cut(end.t.i,end.fw?0:1,end.t.f));let n=end.n;for(;;){const q=P.get(n);if(q.s){parts.push(cut(q.s.i,q.s.f,q.fw?1:0));break}parts.push(cut(q.i,q.fw?0:1,q.fw?1:0));n=q.n}parts.reverse()}
@@ -575,7 +575,7 @@ const heights=async(l,mi)=>{
  try{const e=await Promise.race([all,new Promise((_,no)=>setTimeout(no,9000))]);let c=0,lo=e[0];for(const v of e){if(v>lo+10){c+=v-lo;lo=v}else if(v<lo)lo=v}
   const m=Math.min(120,e.length);return{el:[...Array(m)].map((_,i)=>Math.round(e[Math.round(i*(e.length-1)/(m-1))])),top:Math.round(Math.max(...e)),climb:Math.round(c)}}catch(e){return null}};
 const spotsBy=async pts=>{spotCells??=new Set(await get('spots.json'));const K=new Set();for(const p of pts)for(const a of[-.04,.04])for(const b of[-.06,.06])K.add(Math.floor((p[0]+a)*2)+'_'+Math.floor(p[1]+b));return(await Promise.all([...K].filter(k=>spotCells.has(k)).map(k=>CELL[k]??=spotCell(k).catch(e=>{delete CELL[k];throw e})))).flat()};
-const nearest=async c=>{try{towns??=await get('towns.json');let b='',d=12;for(const x of[...towns,...await spotsBy([c])]){if(x[0]!=='t'&&x[0]!=='w')continue;const q=miles(c,[x[4],x[5]])-(x[0]==='t'?.6:0);if(q<d){d=q;b=x[1]}}return b}catch(e){return''}};
+const nearest=async(c,small)=>{try{towns??=await get('towns.json');let b='',d=12;for(const x of[...towns,...await spotsBy([c])]){if(x[0]!=='t'&&x[0]!=='w'&&!(small&&x[0]==='h'))continue;const q=miles(c,[x[4],x[5]])-(x[0]==='t'?.6:0);if(q<d){d=q;b=x[1]}}return b}catch(e){return''}};
 // cafés, pubs and viewpoints close to an added drive, best known first and spread along it
 const fillIn=async r=>{
  if(!r.el){const h=await heights(r.line,r.mi);if(h){Object.assign(r,h);const a=own(),o=a.find(x=>x.id===r.id);if(o){Object.assign(o,h);try{localStorage.setItem('dsm-mine',JSON.stringify(a))}catch(e){}}}}
@@ -584,67 +584,105 @@ const fillIn=async r=>{
   const c=[];for(const x of await spotsBy(P.filter((_,i)=>i%20===0))){if(!'cpv'.includes(x[0]))continue;const q=[x[4],x[5]];let d=9,m=0;for(const i of[-1,0,1])for(const j of[-1,0,1])for(const p of G.get(key(A(q)+i,O(q)+j))||[]){const e=miles(p,q);if(e<d){d=e;m=p[2]}}if(d<(x[0]==='v'?.5:.2))c.push([x[2]+d*100,[x[0],x[1],Math.round(m/P.at(-1)[2]*r.mi*10)/10,Math.round(d*176)*10,x[4],x[5]]])}
   const o=[],n={};for(const[,x]of c.sort((a,b)=>a[0]-b[0])){if((n[x[0]]||0)>=5||o.some(y=>y[0]===x[0]&&Math.abs(y[2]-x[2])<r.mi/14))continue;n[x[0]]=(n[x[0]]||0)+1;o.push(x)}
   r.s=o.sort((a,b)=>a[2]-b[2])}catch(e){}};
-const LEG=new Map(),leg=(a,b,old)=>{const k=P5(a)+'|'+P5(b)+(old?'|'+pack(old,1e4):'');if(!LEG.has(k))LEG.set(k,plan(a,b,old||[]).then(o=>o||{gap:1,line:[a,b],mi:miles(a,b),min:miles(a,b)*2}).catch(e=>{LEG.delete(k);throw e}));return LEG.get(k)};
+// ---- every small road, looked up live from OpenStreetMap around points placed while zoomed in ----
+// The app's own network has only the through roads. Here the lanes are added to a copy of it, joined where the two share a junction.
+const FINE=12,OVER=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter'],WAYS={};
+// time and preference in minutes a mile, in step with the app's own network
+const PACE={trunk:[1.4,3.5],primary:[1.6,3.2],secondary:[1.8,3.3],tertiary:[2,3.6],unclassified:[2.7,4.6],residential:[3,5.5],living_street:[5,8]};
+const cellsBy=(pts,mi)=>{const o=new Set();for(const p of pts){const a=mi/69,b=a/Math.cos(p[0]*Math.PI/180);for(let i=Math.floor((p[0]-a)*30);i<=Math.floor((p[0]+a)*30);i++)for(let j=Math.floor((p[1]-b)*20);j<=Math.floor((p[1]+b)*20);j++)o.add(i+'_'+j)}return[...o]};
+const fetchWays=async box=>{
+ const f='way["highway"~"^(trunk|primary|secondary|tertiary|unclassified|residential|living_street)(_link)?$"]["access"!~"^(private|no)$"]["motor_vehicle"!~"^(private|no)$"]',q='[out:json][timeout:20];('+box.map(k=>{const[i,j]=k.split('_').map(Number);return f+`(${(i/30).toFixed(5)},${(j/20).toFixed(5)},${((i+1)/30).toFixed(5)},${((j+1)/20).toFixed(5)});`}).join('')+');out body geom;';
+ for(let n=0;;n++){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);try{const r=await fetch(OVER[n%OVER.length],{method:'POST',body:new URLSearchParams({data:q}),signal:c.signal});if(!r.ok)throw 0;const j=await r.json();if(j.remark&&/error/i.test(j.remark))throw 0;return j.elements.filter(e=>e.nodes&&e.geometry&&e.nodes.length===e.geometry.length)}catch(e){if(n>=2)throw e;await new Promise(z=>setTimeout(z,700))}finally{clearTimeout(t)}}};
+const waysIn=async K=>{const miss=K.filter(k=>!WAYS[k]);if(miss.length){const p=fetchWays(miss);for(const k of miss)WAYS[k]=p.catch(e=>{delete WAYS[k];throw e})}
+ const o=new Map();for(const a of await Promise.all(K.map(k=>WAYS[k])))for(const w of a)o.set(w.id,w);return[...o.values()]};
+let lastFine=null;
+const fineNet=async K=>{
+ const W=await waysIn(K),key=[...K].sort().join()+'|'+NET.e.length;if(lastFine?.key===key)return lastFine;
+ const use=new Map(),pos=new Map(),G={key,e:NET.e.slice(),at:new Map(NET.at)},own=new Set(),join=(n,i)=>{if(!own.has(n)){own.add(n);G.at.set(n,[...G.at.get(n)||[]])}G.at.get(n).push(i)},edge=e=>{const i=G.e.push(e)-1;join(e.u,i);join(e.v,i)};
+ for(const w of W)w.nodes.forEach((n,i)=>{use.set(n,(use.get(n)||0)+(i&&i<w.nodes.length-1?1:2));pos.set(n,[w.geometry[i].lat,w.geometry[i].lon])});
+ const grid=new Map(),sq=(a,b)=>Math.floor(a*2e3)+'_'+Math.floor(b*12e2);for(const[n,p]of pos){const k=sq(...p);grid.has(k)?grid.get(k).push(n):grid.set(k,[n])}
+ // wherever a junction sits on one of the app's own roads (within about 15 yards), cut that road there and join the two
+ const near=new Set(K),box=K.map(k=>k.split('_').map(Number)),y0=Math.min(...box.map(q=>q[0]))/30,y1=(Math.max(...box.map(q=>q[0]))+1)/30,x0=Math.min(...box.map(q=>q[1]))/20,x1=(Math.max(...box.map(q=>q[1]))+1)/20;
+ NET.e.forEach((e,i)=>{const p=shape(e);e.b??=[Math.min(...p.map(q=>q[0])),Math.max(...p.map(q=>q[0])),Math.min(...p.map(q=>q[1])),Math.max(...p.map(q=>q[1]))];if(e.b[1]<y0||e.b[0]>y1||e.b[3]<x0||e.b[2]>x1)return;
+  const L=len(p),T=L.at(-1)||1,hit=new Map();
+  for(let j=1;j<p.length;j++){const a=p[j-1],b=p[j],M=L[j]-L[j-1],k=Math.max(1,Math.ceil(M/.025)),kx=Math.cos(a[0]*Math.PI/180),bx=(b[1]-a[1])*kx,by=b[0]-a[0];
+   for(let z=0;z<=k;z++){const Y=a[0]+by*z/k,X=a[1]+(b[1]-a[1])*z/k;if(!near.has(Math.floor(Y*30)+'_'+Math.floor(X*20)))continue;const gy=Math.floor(Y*2e3),gx=Math.floor(X*12e2);
+    for(const u of[-1,0,1])for(const v of[-1,0,1])for(const n of grid.get((gy+u)+'_'+(gx+v))||[]){if(use.get(n)<2)continue;const q=pos.get(n),cx=(q[1]-a[1])*kx,cy=q[0]-a[0],t=Math.min(1,Math.max(0,(cx*bx+cy*by)/(bx*bx+by*by||1))),d=Math.hypot(cx-t*bx,cy-t*by)*69;if(d<.009&&d<(hit.get(n)?.d??9))hit.set(n,{d,f:(L[j-1]+M*t)/T,n})}}}
+  if(!hit.size)return;const H=[...hit.values()].sort((a,b)=>a.f-b.f);
+  for(const n of[e.u,e.v])if(!own.has(n)){own.add(n);G.at.set(n,[...G.at.get(n)||[]])}for(const n of[e.u,e.v])G.at.set(n,G.at.get(n).filter(x=>x!==i));G.e[i]={link:1,p};
+  const at1=f=>{const k=Math.max(1,L.findIndex(v=>v>=f*T-1e-9)),z=Math.min(1,(f*T-L[k-1])/((L[k]-L[k-1])||1));return[p[k-1][0]+(p[k][0]-p[k-1][0])*z,p[k-1][1]+(p[k][1]-p[k-1][1])*z]};
+  let f0=0,n0=e.u;for(const h of[...H,{f:1,n:null}]){const n1=h.n===null?e.v:'o'+h.n,d=h.f-f0;edge({u:n0,v:n1,m:e.m*d,c:e.c*d,t:e.t*d,f:d*e.m<.002?3:e.f,p:[at1(f0),...p.filter((_,k)=>L[k]>f0*T&&L[k]<h.f*T),at1(h.f)],...(d*e.m<.002?{link:1}:{})});f0=h.f;n0=n1}});
+ for(const w of W){const[t,c]=PACE[w.tags.highway.replace('_link','')],g=w.tags,f=g.oneway==='-1'?2:g.oneway==='yes'||g.oneway==='true'||g.oneway==='1'||g.junction==='roundabout'?1:3,N=w.nodes;let s=0;
+  for(let i=1;i<N.length;i++)if(use.get(N[i])>1||i===N.length-1){const p=w.geometry.slice(s,i+1).map(z=>[z.lat,z.lon]),m=len(p).at(-1);edge({u:'o'+N[s],v:'o'+N[i],m,c:c*m,t:t*m,f,p});s=i}}
+ return lastFine=G};
+// lanes the whole way between points up to 10 miles apart, and around each end of anything longer
+const fineFor=(a,b)=>{const d=miles(a,b),n=Math.max(1,Math.ceil(d/.5));return fineNet(d<=10?cellsBy([...Array(n+1)].map((_,i)=>[a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n]),Math.min(1.2,.5+d/5)):cellsBy([a,b],1.5))};
+const LEG=new Map(),leg=(a,b,old,fine)=>{const k=P5(a)+'|'+P5(b)+(fine?'|f':'')+(old?'|'+pack(old,1e4):'');if(!LEG.has(k))LEG.set(k,plan(a,b,old||[],fine).then(o=>o||{gap:1,line:[a,b],mi:miles(a,b),min:miles(a,b)*2}).catch(e=>{LEG.delete(k);throw e}));return LEG.get(k)};
 const say=t=>{const m=$('bmsg');if(m)m.textContent=t},inUK=c=>Array.isArray(c)&&c.slice(0,2).every(Number.isFinite)&&c[0]>49&&c[0]<61.5&&c[1]>-9&&c[1]<2.5,LIMIT=60;
 // shared links carry only the points, the name and the notes; whoever opens one has the road worked out again
 const toLink=o=>location.origin+location.pathname+'#share='+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({n:o.name,t:o.notes,p:o.pts})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const fromLink=h=>{try{const j=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(h.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)))),p=j.p.filter(inUK).slice(0,LIMIT);return p.length>1?{name:cut(j.n,60),notes:cut(j.t,600),pts:p}:null}catch(e){return null}};
 const draft=()=>{if(B&&!B.id&&!B.shared)store('draft',B.pts.length?{name:B.name,notes:B.notes,pts:outPts()}:null)};
-const outPts=()=>B.pts.map(p=>[+p.c[0].toFixed(5),+p.c[1].toFixed(5),...(p.ring?[1]:[])]);
+const outPts=()=>B.pts.map(p=>[+p.c[0].toFixed(5),+p.c[1].toFixed(5),...(p.ring||p.fine?[(p.ring?1:0)+(p.fine?2:0)]:[])]);
 const stopBuild=()=>{if(!B)return;draft();B.lines.forEach(l=>l.remove());B.pins.forEach(l=>l.remove());B=null;map.doubleClickZoom.enable();$('build').hidden=true};
 const build=async h=>{
  stopBuild();show(null);tap(false);
  const id=h.startsWith('edit-')?h.slice(5):null,sh=h.startsWith('share='),o=id?own().find(x=>x.id===id):sh?fromLink(h.slice(6)):store('draft');
  if(id&&!o){location.hash='all';return}
- B={id,shared:sh&&!!o,name:o?.name||'',notes:o?.notes||'',pts:(o?.pts||[]).filter(inUK).map(p=>({c:[p[0],p[1]],ring:!!p[2]})),lines:[],pins:[],n:0,o:null};
+ B={id,shared:sh&&!!o,name:o?.name||'',notes:o?.notes||'',pts:(o?.pts||[]).filter(inUK).map(p=>({c:[p[0],p[1]],ring:!!(p[2]&1),fine:!!(p[2]&2)})),lines:[],pins:[],n:0,o:null};
  map.doubleClickZoom.disable();$('home').hidden=true;
  $('build').innerHTML=`<p style="margin:8px 0 12px"><button type="button" class="btn" id="bx">${id?'Cancel':'Close'}</button></p><h2>${id?'Change your drive':B.shared?'A drive shared with you':'Add your own drive'}</h2>
  <p>${B.shared?'Have a look on the map. Save it to keep it with your own drives.':'Tap the map at the start, then at each place you want to go through. The line follows the roads.'}</p>
+ <p class="mut" id="bz"></p>
  <label for="bp">Or add a postcode or town</label><div class="two"><input id="bp" type="text" list="towns" autocomplete="off" autocapitalize="words" spellcheck="false"><button type="button" class="btn" id="ba">Add</button></div>
+ <span class="lab" id="bml">New points go</span><div class="seg" role="group" aria-labelledby="bml"><button type="button" id="bend" aria-pressed="true">On the end</button><button type="button" id="bmid" aria-pressed="false">In between</button></div>
  <p id="bmsg" role="status" class="mut"></p>
  <ol id="bl" class="pts"></ol>
  <div class="acts"><button type="button" class="btn" id="bu">Undo last point</button><button type="button" class="btn" id="bh">Back to the start</button><button type="button" class="btn" id="bc" style="grid-column:1/-1">Clear all points</button></div>
- <p class="mut">Drag a point to move it. Tap the red line to add a point in the middle.</p>
+ <p class="mut">Drag a point to move it. Tap the red line to add a point there. In between puts each new point where it fits best along the drive, which is how to pull the line onto a different road.</p>
  <label for="bn">Name</label><input id="bn" type="text" maxlength="60" autocomplete="off" placeholder="Sunday run to Ludlow">
  <label for="bt">Notes (optional)</label><textarea id="bt" maxlength="600" rows="4" placeholder="What’s good about it, where to stop, what to watch for"></textarea>
  <p style="margin:16px 0 0"><button type="button" class="btn go" id="bs" disabled>Save drive</button></p>
  <p class="mut">Your drives are kept in this browser, on this device. Use Share on a saved drive to send it to someone or to your other devices.</p>`;
  $('bn').value=B.name;$('bt').value=B.notes;$('build').hidden=false;$('panel').scrollTop=0;document.querySelector('main').scrollTop=0;render();
  if(B.pts.length)fit(L.latLngBounds(B.pts.map(p=>p.c)),{padding:[44,44],maxZoom:13});
- await redraw();if(sh&&!o)say('That shared link is damaged or incomplete. You can still plan a drive of your own.')};
+ zoomTip();await redraw();if(sh&&!o)say('That shared link is damaged or incomplete. You can still plan a drive of your own.')};
+const zoomTip=()=>{const m=$('bz');if(B&&m)m.textContent=map.getZoom()>=FINE?'You’re close enough in to pick any lane.':'Zoom in to pick small lanes. From here, points go to the bigger roads.'};map.on('zoomend',zoomTip);
 const pinsUp=()=>{
  const b=B;b.pins.forEach(l=>l.remove());b.pins=[];
  b.pts.forEach((p,i)=>{if(p.ring)return;const m=L.marker(p.c,{draggable:true,title:'Point '+(i+1)+', drag to move',icon:L.divIcon({className:'pinw wp',html:`<span>${i+1}</span>`,iconSize:[30,30]}),zIndexOffset:500}).addTo(map);
-  m.on('dragstart',()=>{b.n++});m.on('dragend',()=>{const q=m.getLatLng();p.c=[q.lat,q.lng];p.ok=0;p.name='';redraw()});b.pins.push(m)});
+  m.on('dragstart',()=>{b.n++});m.on('dragend',()=>{const q=m.getLatLng();p.c=[q.lat,q.lng];p.ok=0;p.name='';p.fine=map.getZoom()>=FINE;redraw()});b.pins.push(m)});
  $('bl').innerHTML=b.pts.map((p,i)=>`<li><span>${p.ring?'Back to the start':p.name?(i?'':'Start, ')+(i?'Near ':'near ')+esc(p.name):i?'Point '+(i+1):'Start'}</span><button type="button" class="btn" data-rm="${i}" aria-label="Remove point ${i+1}">Remove</button></li>`).join('');
  $('bu').disabled=$('bc').disabled=!b.pts.length;$('bh').disabled=b.pts.length<2||!!b.pts.at(-1).ring};
 const redraw=async()=>{
- const b=B,n=++b.n,ok=()=>B===b&&b.n===n;let bad=0;b.o=null;$('bs').disabled=true;
+ const b=B,n=++b.n,ok=()=>B===b&&b.n===n;let bad=0,rough=0;b.o=null;$('bs').disabled=true;
  while(b.pts[0]?.ring)b.pts.shift();b.pts=b.pts.filter((p,i)=>!(p.ring&&(i<2||b.pts[i-1].ring)));
  pinsUp();draft();if(b.pts.length)say('Finding the road…');
  try{
   for(const p of[...b.pts]){if(p.ring){p.c=b.pts[0].c;continue}if(p.ok)continue;
-   await netLoad(p.c,p.c);if(!ok())return;const s=snap(p.c)[0];if(s&&s.d<1.5){p.c=s.p;p.ok=1}else{b.pts=b.pts.filter(x=>x!==p);bad=1}}
-  for(const p of b.pts)if(!p.ring&&!p.name){p.name=await nearest(p.c);if(!ok())return}
+   await netLoad(p.c,p.c);if(!ok())return;let G=NET;if(p.fine){say('Finding the small roads…');try{G=await fineNet(cellsBy([p.c],.6))}catch(e){p.fine=false;rough=1}if(!ok())return}const s=snap(p.c,G)[0];if(s&&s.d<1.5){p.c=s.p;p.ok=1}else{b.pts=b.pts.filter(x=>x!==p);bad=1}}
+  for(const p of b.pts)if(!p.ring&&!p.name){p.name=await nearest(p.c,p.fine);if(!ok())return}
   if(bad)b.pts=b.pts.filter((p,i)=>!(p.ring&&i<2));
   pinsUp();const parts=[];let line=[],mi=0,min=0,gap=0;
-  for(let i=1;i<b.pts.length;i++){const p=b.pts[i],o=await leg(b.pts[i-1].c,p.c,p.ring?line:null);if(!ok())return;parts.push(o);line=line.concat(line.length?o.line.slice(1):o.line);mi+=o.mi;min+=o.min;gap+=o.gap||0}
+  for(let i=1;i<b.pts.length;i++){const p=b.pts[i],o=await leg(b.pts[i-1].c,p.c,p.ring?line:null,p.fine||b.pts[i-1].fine||(p.ring&&b.pts[0].fine));if(!ok())return;parts.push(o);line=line.concat(line.length?o.line.slice(1):o.line);mi+=o.mi;min+=o.min;gap+=o.gap||0}
   b.lines.forEach(l=>l.remove());b.lines=[];const st={lineJoin:'round',lineCap:'round'};
   if(line.length)b.lines.push(L.polyline(line,{...st,color:'#fff',weight:9,interactive:false}).addTo(map));
   parts.forEach((o,i)=>b.lines.push(L.polyline(o.line,{...st,color:'#e0261b',weight:5,dashArray:o.gap?'6 9':null}).addTo(map).on('click',e=>{L.DomEvent.stop(e);addPoint([e.latlng.lat,e.latlng.lng],i+1)})));
   draft();
   const good=parts.length&&mi>=.3;if(good)b.o={line,mi,min};$('bs').disabled=!good;
-  say((bad?'There’s no road I know close to that spot, so I left it out. ':'')+(good?`${mi<10?mi.toFixed(1):Math.round(mi)} miles, about ${dur(Math.max(5,Math.round(min/5)*5))}.${gap?' The dashed part has no road link I can find, so it’s a straight line. There may be a ferry.':''}`:b.pts.length?'Now tap the next place you want to go through.':'Tap the map where the drive starts.'));
- }catch(e){if(ok())say('The road map didn’t load. Check your connection, then move or add a point to try again.')}};
-const addPoint=(c,at)=>{const b=B;if(!b)return;if(!inUK(c)){say('That’s outside the UK, and I only have UK roads.');return}if(b.pts.length>=LIMIT){say(`That’s the most points a drive can have (${LIMIT}).`);return}
+  say((bad?'There’s no road I know close to that spot, so I left it out. ':'')+(rough?'The small roads didn’t load, so that point went to the nearest main road. Drag it to try again. ':'')+(good?`${mi<10?mi.toFixed(1):Math.round(mi)} miles, about ${dur(Math.max(5,Math.round(min/5)*5))}.${gap?' The dashed part has no road link I can find, so it’s a straight line. There may be a ferry.':''}`:b.pts.length?'Now tap the next place you want to go through.':'Tap the map where the drive starts.'));
+ }catch(e){if(ok())say('The roads didn’t load. Wait a moment, then move or add a point to try again.')}};
+const addPoint=(c,at,near=1)=>{const b=B;if(!b)return;if(!inUK(c)){say('That’s outside the UK, and I only have UK roads.');return}if(b.pts.length>=LIMIT){say(`That’s the most points a drive can have (${LIMIT}).`);return}
  if(at===undefined&&b.pts.length&&!b.pts.at(-1).ring&&miles(b.pts.at(-1).c,c)<.02)return;
- b.pts.splice(at??b.pts.length,0,{c});redraw()};
+
+ if(at===undefined&&b.mid&&b.pts.length>1){let w=1/0;for(let i=1;i<b.pts.length;i++){const p=b.pts[i-1].c,q=b.pts[i].c,x=miles(p,c)+miles(c,q)-miles(p,q);if(x<w){w=x;at=i}}}
+ b.pts.splice(at??b.pts.length,0,{c,fine:!!near&&map.getZoom()>=FINE});redraw()};
 const addNamed=async()=>{
  const t=$('bp').value.trim(),b=B;if(!t)return;let c=null;
  try{const pc=readCode(t);if(pc){const m=(await loadCodes())?.get(pc.out);if(m)c=[m[1],m[2]]}
   else{towns??=await get('towns.json');const lo=t.toLowerCase().replace(/'/g,'’'),same=x=>x.toLowerCase().replace(/'/g,'’'),f=towns.find(x=>same(x[1])===lo)||TOWNS.find(x=>same(x.n)===lo)||(lo.length>2&&towns.find(x=>same(x[1]).startsWith(lo)));if(f)c=Array.isArray(f)?[f[4],f[5]]:[f.lat,f.lon]}}catch(e){}
  if(B!==b)return;if(!c){say('I don’t know that place. Try a postcode, a bigger town nearby, or tap the map.');return}
- $('bp').value='';if(!map.getBounds().contains(c)||map.getZoom()<9)map.setView(c,Math.max(10,map.getZoom()));addPoint(c)};
+ $('bp').value='';if(!map.getBounds().contains(c)||map.getZoom()<9)map.setView(c,Math.max(10,map.getZoom()));addPoint(c,undefined,0)};
 const saveDrive=async()=>{
  const b=B;if(!b?.o)return;const{line,mi,min}=b.o,s=$('bs');s.disabled=true;s.textContent='Saving…';
  const z=b.pts.at(-1),ring=!!z.ring||miles(b.pts[0].c,z.c)<.1,from=b.pts[0].name||'the start',to=ring?from:z.name&&z.name!==from?z.name:'the finish',pts=outPts(),n=b.n,h=await heights(line,mi);
@@ -657,6 +695,7 @@ $('add').addEventListener('click',()=>{location.hash='new'});
 $('build').addEventListener('input',e=>{if(!B)return;if(e.target.id==='bn')B.name=e.target.value;else if(e.target.id==='bt')B.notes=e.target.value;else return;draft()});
 $('build').addEventListener('keydown',e=>{if(e.target.id==='bp'&&e.key==='Enter'){e.preventDefault();addNamed()}});
 $('build').addEventListener('click',e=>{const i=e.target.id,rm=e.target.dataset.rm;if(!B)return;
+ if(i==='bend'||i==='bmid'){B.mid=i==='bmid';$('bend').setAttribute('aria-pressed',!B.mid);$('bmid').setAttribute('aria-pressed',!!B.mid);return}
  if(rm!==undefined){B.pts.splice(+rm,1);redraw();$('bp').focus({preventScroll:true})}
  else if(i==='bx'){if(B.id)location.hash=B.id;else open(null)}else if(i==='ba')addNamed();else if(i==='bu'){B.pts.pop();redraw()}else if(i==='bc'){B.pts=[];redraw()}
  else if(i==='bh'){B.pts.push({c:B.pts[0].c,ring:true});redraw()}else if(i==='bs')saveDrive()});

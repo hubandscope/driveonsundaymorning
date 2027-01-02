@@ -14,6 +14,8 @@ Each one shows speed limits, mapped speed cameras, and places to stop for coffee
 
 **Places** shows towns, villages, cafés, pubs and viewpoints anywhere on the map as you zoom in. Tap one to start from there and see the drives nearby.
 
+**Add your own drive** plans a route on the map. Tap the points to go through and the line follows the roads, using the same network as Loop back. Saved drives appear under **Mine**, with a height profile, nearby stops, navigation and GPX. They are kept in the browser's local storage (`dsm-mine`), not on a server. **Share** makes a link that carries the drive's points, name and notes.
+
 **Navigate** hands a drive to Google Maps, Waze or Apple Maps. Google Maps takes three stops at a time from a phone, so longer drives go over in parts. Waze takes a single destination, so it only goes to the start.
 
 It is a plain web page with no build step. Open `index.html` through any web server.
@@ -37,7 +39,7 @@ It is a plain web page with no build step. Open `index.html` through any web ser
 - Speed cameras: [Campo list](https://github.com/Imisibamiro/campo), 28 December 2026, ODbL, from OpenStreetMap contributors and [MapAtlas](https://mapatlas.eu) (CC BY 4.0).
 - Cafés, pubs and sights: Overture Maps places and OpenStreetMap contributors.
 - Viewpoint photos: looked up live on [Wikimedia Commons](https://commons.wikimedia.org), credited under each photo. Nothing is copied into this repository.
-- Heights: [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/), including Environment Agency data © Crown copyright.
+- Heights: [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/), including Environment Agency data © Crown copyright. Looked up live for drives people add.
 - Coastline: [Natural Earth](https://www.naturalearthdata.com).
 - Postcode districts: [Gibbs/uk-postcodes](https://github.com/Gibbs/uk-postcodes), CC0.
 - Map library: [Leaflet](https://leafletjs.com), BSD 2-Clause.
